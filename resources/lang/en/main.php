@@ -348,6 +348,8 @@ return [
     'mark_as_read' => 'Mark as read',
     'contact_us_marked_read' => 'Message marked as read.',
     'contact_us_submitted' => 'Thank you. Your message has been sent successfully.',
+    'contact_us_details' => 'Contact message details',
+    'read_by' => 'Read by',
     'read' => 'Read',
     'unread' => 'Unread',
     'no_contact_info' => 'No contact information available.',

@@ -317,6 +317,8 @@ return [
     'mark_as_read' => 'تعيين كمقروء',
     'contact_us_marked_read' => 'تم تعيين الرسالة كمقروءة.',
     'contact_us_submitted' => 'شكراً لك. تم إرسال رسالتك بنجاح.',
+    'contact_us_details' => 'تفاصيل رسالة التواصل',
+    'read_by' => 'تمت القراءة بواسطة',
     'read' => 'مقروء',
     'unread' => 'غير مقروء',
     'no_contact_info' => 'لا توجد معلومات اتصال متاحة.',
