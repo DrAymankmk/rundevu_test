@@ -2,7 +2,7 @@
 
 @section('content')
 
-<x-breadcrumb :title="__('main.contact')" />
+<x-breadcrumb :title="__('main.contact')" :h1="$seo['h1'] ?? null" />
 @if(isset($cmsPageSections) && $cmsPageSections->isNotEmpty())
 @foreach($cmsPageSections as $section)
 @include('frontend.pages.contact.cms.render', ['section' => $section])

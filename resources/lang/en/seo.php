@@ -8,6 +8,8 @@ return [
     'og_type' => 'Open Graph Type',
     'og_image_file' => 'Open Graph Image',
     'meta_title' => 'Meta Title',
+    'h1' => 'H1 Heading',
+    'h1_hint' => 'Optional page H1 shown in the breadcrumb/hero. Falls back to the page title when empty.',
     'meta_description' => 'Meta Description',
     'meta_keywords' => 'Meta Keywords',
     'module_description' => 'Module Description',

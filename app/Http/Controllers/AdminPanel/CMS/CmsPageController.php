@@ -70,6 +70,7 @@ class CmsPageController extends Controller
                 'is_active' => $page->is_active,
                 'order' => $page->order,
                 'sections_count' => $page->sections()->count(),
+                'seo_only' => $page->isSeoOnly(),
                 'created_at' => $page->created_at->format('Y-m-d'),
             ];
         });
@@ -146,11 +147,41 @@ class CmsPageController extends Controller
     public function edit($id)
     {
         $page = CmsPage::findOrFail($id);
+
+        if ($page->isSeoOnly()) {
+            return redirect()->route('cms.pages.seo.edit', $page->id);
+        }
+
         $languages = CmsLanguage::active()->ordered()->get();
         $page->load(['translations', 'sections' => function($query) {
             $query->orderBy('order');
         }, 'sections.translations', 'seoMeta.translations']);
         return view('cms.pages.edit', compact('page', 'languages'));
+    }
+
+    /**
+     * SEO-only edit screen for listing pages (clinics / doctors / social-media).
+     */
+    public function seoEdit($id)
+    {
+        $page = CmsPage::findOrFail($id);
+        $languages = CmsLanguage::active()->ordered()->get();
+        $page->load(['translations', 'seoMeta.translations']);
+
+        return view('cms.pages.seo', compact('page', 'languages'));
+    }
+
+    /**
+     * Persist SEO settings for a CMS page.
+     */
+    public function seoUpdate(Request $request, $id, SeoSyncService $seoSync)
+    {
+        $page = CmsPage::findOrFail($id);
+        $request->validate(SeoSyncService::validationRules());
+        $seoSync->sync($page, $request);
+
+        return redirect()->route('cms.pages.index')
+            ->with('success', __('seo.save_seo'));
     }
 
     /**
@@ -200,6 +231,13 @@ class CmsPageController extends Controller
      */
     public function destroy(CmsPage $page): JsonResponse
     {
+        if ($page->isSeoOnly()) {
+            return response()->json([
+                'success' => false,
+                'message' => __('cms.seo_only_page_locked'),
+            ], 422);
+        }
+
         $page->delete();
 
         return response()->json([

@@ -13,6 +13,7 @@ class SeoMetaTranslation extends Model
         'seo_meta_id',
         'locale',
         'meta_title',
+        'h1',
         'meta_description',
         'meta_keywords',
         'module_description',

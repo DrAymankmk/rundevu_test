@@ -132,6 +132,16 @@
                                         class="text-muted">{{ __('seo.meta_title_hint') }}</small>
                                 </div>
 
+                                <div class="mb-3">
+                                    <label class="form-label">{{ __('seo.h1') }}
+                                        ({{ $lang->name }})</label>
+                                    <input type="text" class="form-control"
+                                           name="{{ $prefix }}[translations][{{ $lang->code }}][h1]"
+                                           value="{{ old($prefix.'.translations.'.$lang->code.'.h1', $tr?->h1) }}"
+                                           dir="{{ $lang->direction }}">
+                                    <small class="text-muted">{{ __('seo.h1_hint') }}</small>
+                                </div>
+
                                 @include('components.rich-text-editor', [
                                     'inputId' => 'seo_' . $instanceId . '_meta_description_' . $lang->code,
                                     'inputName' => $prefix . '[translations][' . $lang->code . '][meta_description]',

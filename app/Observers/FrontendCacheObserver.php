@@ -6,6 +6,8 @@ use App\Models\CmsItem;
 use App\Models\CmsPage;
 use App\Models\CmsSection;
 use App\Models\Package;
+use App\Models\SeoMeta;
+use App\Models\SeoMetaTranslation;
 use App\Models\Specialty;
 use App\Services\Frontend\FrontendContentCache;
 
@@ -37,6 +39,24 @@ class FrontendCacheObserver
 
         if ($model instanceof CmsPage) {
             FrontendContentCache::flushCms($model->slug);
+
+            return;
+        }
+
+        if ($model instanceof SeoMeta) {
+            $seoable = $model->seoable;
+            if ($seoable instanceof CmsPage) {
+                FrontendContentCache::flushCms($seoable->slug);
+            }
+
+            return;
+        }
+
+        if ($model instanceof SeoMetaTranslation) {
+            $seoable = $model->seoMeta?->seoable;
+            if ($seoable instanceof CmsPage) {
+                FrontendContentCache::flushCms($seoable->slug);
+            }
 
             return;
         }

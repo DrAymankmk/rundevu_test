@@ -1641,7 +1641,7 @@ foreach ($languages as $language) {
     ]);
 //-------- end of contact page data ----------------------
 
-
-
+        // SEO-only listing pages (clinics / doctors / social-media)
+        $this->call(CmsListingPagesSeeder::class);
     }
 }

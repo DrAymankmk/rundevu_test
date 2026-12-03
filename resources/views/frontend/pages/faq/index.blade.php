@@ -2,7 +2,7 @@
 
 @section('content')
 
-<x-breadcrumb :title="__('main.faqs')"/>
+<x-breadcrumb :title="__('main.faqs')" :h1="$seo['h1'] ?? null"/>
 @if(isset($cmsPageSections) && $cmsPageSections->isNotEmpty())
 @foreach($cmsPageSections as $section)
 @include('frontend.pages.faq.cms.render', ['section' => $section])

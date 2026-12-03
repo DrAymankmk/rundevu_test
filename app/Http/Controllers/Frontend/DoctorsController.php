@@ -86,20 +86,33 @@ class DoctorsController extends Controller
             $listDescription = strip_tags($specialtySeo['description']);
         }
 
-        $seo = $this->seoResolver->resolve($activeSpecialty, $locale, [
-            'title' => $listTitle,
-            'description' => $listDescription,
-            'keywords' => $specialtySeo['keywords'],
-            'canonical' => $canonical,
-            'lcp_image' => $specialtySeo['image'] ?: frontend_breadcrumb_image('doctors'),
-            'image' => $specialtySeo['image'] ?: null,
-            'hreflang_overrides' => $activeSpecialty && filled($activeSpecialty->frontend_slug ?? null)
-                ? [
-                    'en' => frontend_route('frontend.doctors.show', $activeSpecialty->frontend_slug, true, 'en'),
-                    'ar' => frontend_route('frontend.doctors.show', $activeSpecialty->frontend_slug, true, 'ar'),
-                ]
-                : [],
-        ]);
+        if ($activeSpecialty) {
+            $seo = $this->seoResolver->resolve($activeSpecialty, $locale, [
+                'title' => $listTitle,
+                'description' => $listDescription,
+                'keywords' => $specialtySeo['keywords'],
+                'canonical' => $canonical,
+                'lcp_image' => $specialtySeo['image'] ?: frontend_breadcrumb_image('doctors'),
+                'image' => $specialtySeo['image'] ?: null,
+                'hreflang_overrides' => filled($activeSpecialty->frontend_slug ?? null)
+                    ? [
+                        'en' => frontend_route('frontend.doctors.show', $activeSpecialty->frontend_slug, true, 'en'),
+                        'ar' => frontend_route('frontend.doctors.show', $activeSpecialty->frontend_slug, true, 'ar'),
+                    ]
+                    : [],
+            ]);
+        } else {
+            $seo = $this->seoResolver->resolveForCmsSlug(
+                'doctors',
+                'frontend.doctors',
+                $listTitle
+            );
+            $seo['description'] = $seo['description'] !== ''
+                ? $seo['description']
+                : $listDescription;
+            $seo['og']['description'] = $seo['og']['description'] ?? $seo['description'];
+            $seo['twitter']['description'] = $seo['twitter']['description'] ?? $seo['description'];
+        }
 
         return view('frontend.pages.doctors.index', compact(
             'doctors',

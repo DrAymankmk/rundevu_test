@@ -2,7 +2,9 @@
 
 namespace App\Services\Seo;
 
+use App\Models\CmsPage;
 use App\Models\SeoMeta;
+use App\Services\Frontend\FrontendContentCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 
@@ -16,6 +18,7 @@ class SeoSyncService
             'seo.og_type' => 'nullable|string|max:50',
             'seo.is_active' => 'nullable|boolean',
             'seo.translations.*.meta_title' => 'nullable|string|max:255',
+            'seo.translations.*.h1' => 'nullable|string|max:255',
             'seo.translations.*.meta_description' => 'nullable|string|max:5000',
             'seo.translations.*.meta_keywords' => 'nullable|string|max:255',
             'seo.translations.*.module_description' => 'nullable|string|max:65000',
@@ -64,6 +67,7 @@ class SeoSyncService
                 ['locale' => $locale],
                 [
                     'meta_title' => $row['meta_title'] ?? null,
+                    'h1' => $row['h1'] ?? null,
                     'meta_description' => $row['meta_description'] ?? null,
                     'meta_keywords' => $row['meta_keywords'] ?? null,
                     'module_description' => $row['module_description'] ?? null,
@@ -82,6 +86,10 @@ class SeoSyncService
         if ($request->hasFile('seo.og_image_file')) {
             $seo->clearMediaCollection('og_image');
             $seo->addMediaFromRequest('seo.og_image_file')->toMediaCollection('og_image');
+        }
+
+        if ($model instanceof CmsPage) {
+            FrontendContentCache::flushCms($model->slug);
         }
 
         return $seo;

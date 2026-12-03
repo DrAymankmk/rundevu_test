@@ -109,7 +109,7 @@ class FrontendContentCache
     {
         $slugs = $slug !== null && $slug !== ''
             ? [$slug]
-            : ['home', 'subscription', 'about', 'services', 'faq', 'contact', 'blog'];
+            : ['home', 'subscription', 'about', 'services', 'faq', 'contact', 'blog', 'clinics', 'doctors', 'social-media'];
 
         foreach ($slugs as $pageSlug) {
             foreach (self::locales() as $locale) {

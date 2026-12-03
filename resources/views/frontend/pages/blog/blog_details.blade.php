@@ -16,7 +16,7 @@ $shareUrl = urlencode(frontend_route('frontend.blog.show', $post->getRouteSlug()
 $shareTitle = urlencode($title);
 @endphp
 
-<x-breadcrumb :title="$title" :items="[['label' => __('main.blogs'), 'url' => frontend_route('frontend.blog')]]"
+<x-breadcrumb :title="$title" :h1="$seo['h1'] ?? null" :items="[['label' => __('main.blogs'), 'url' => frontend_route('frontend.blog')]]"
 	:current="\Illuminate\Support\Str::limit($title, 40)" />
 
 <section class="th-blog-wrapper blog-details space-top space-extra-bottom">

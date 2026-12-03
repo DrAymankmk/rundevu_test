@@ -508,6 +508,8 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         Route::put('pages/{id}/builder', 'CmsPageBuilderController@update')->name('pages.builder.update');
         Route::get('pages/{id}', 'CmsPageController@show')->name('pages.show');
         Route::get('pages/{id}/edit', 'CmsPageController@edit')->name('pages.edit');
+        Route::get('pages/{id}/seo', 'CmsPageController@seoEdit')->name('pages.seo.edit');
+        Route::post('pages/{id}/seo', 'CmsPageController@seoUpdate')->name('pages.seo.update');
         Route::put('pages/{id}', 'CmsPageController@update')->name('pages.update');
         Route::delete('pages/{page}', 'CmsPageController@destroy')->name('pages.destroy');
         Route::post('pages/{page}/toggle-status', 'CmsPageController@toggleStatus')->name('pages.toggleStatus');

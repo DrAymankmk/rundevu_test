@@ -9,6 +9,8 @@ use App\Models\CmsItem;
 use App\Models\CmsPage;
 use App\Models\CmsSection;
 use App\Models\Package;
+use App\Models\SeoMeta;
+use App\Models\SeoMetaTranslation;
 use App\Models\Specialty;
 use App\Observers\FrontendCacheObserver;
 use Illuminate\Auth\Events\Registered;
@@ -48,5 +50,7 @@ class EventServiceProvider extends ServiceProvider
         CmsPage::observe($observer);
         CmsSection::observe($observer);
         CmsItem::observe($observer);
+        SeoMeta::observe($observer);
+        SeoMetaTranslation::observe($observer);
     }
 }

@@ -1,7 +1,7 @@
 @extends('frontend.layout.app')
 
 @section('content')
-<x-breadcrumb :title="__('main.blogs')" />
+<x-breadcrumb :title="__('main.blogs')" :h1="$seo['h1'] ?? null" />
 
 <section class="th-blog-wrapper space-top space-extra-bottom">
 	<div class="container">

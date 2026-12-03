@@ -119,6 +119,13 @@ $(document).ready(function() {
 				orderable: false,
 				render: function(data, type,
 					row) {
+					var seoBtn =
+						`<a href="{{ url('admin/cms/pages') }}/${row.id}/seo" class="btn btn-sm btn-warning" title="{{ __('seo.edit_seo') }}"><i class="mdi mdi-search-web"></i> {{ __('seo.edit_seo') }}</a>`;
+
+					if (row.seo_only) {
+						return seoBtn;
+					}
+
 					return `
                         <a href="{{ url('admin/cms/pages') }}/${row.id}" class="btn btn-sm btn-success">
                             <i class="mdi mdi-eye"></i>
@@ -129,6 +136,7 @@ $(document).ready(function() {
                         <a href="{{ url('admin/cms/pages') }}/${row.id}/edit" class="btn btn-sm btn-info">
                             <i class="mdi mdi-pencil"></i>
                         </a>
+                        ${seoBtn}
                         <button class="btn btn-sm btn-danger delete-btn" data-id="${row.id}">
                             <i class="mdi mdi-delete"></i>
                         </button>

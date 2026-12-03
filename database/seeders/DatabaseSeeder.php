@@ -18,6 +18,7 @@ class DatabaseSeeder extends Seeder
             CountriesSeeder::class,
             LocationsSqlSeeder::class,
             CmsSeeder::class,
+            CmsListingPagesSeeder::class,
             NotificationEventsSeeder::class,
             BlogSeeder::class,
         ]);

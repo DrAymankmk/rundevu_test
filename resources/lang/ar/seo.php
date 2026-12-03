@@ -8,6 +8,8 @@ return [
     'og_type' => 'نوع Open Graph',
     'og_image_file' => 'صورة Open Graph',
     'meta_title' => 'عنوان Meta',
+    'h1' => 'عنوان H1',
+    'h1_hint' => 'عنوان H1 اختياري يظهر في شريط التنقل/الهيرو. إذا تُرك فارغاً يُستخدم عنوان الصفحة.',
     'meta_description' => 'وصف Meta',
     'meta_keywords' => 'كلمات Meta',
     'module_description' => 'وصف العرض فى الصفحة',

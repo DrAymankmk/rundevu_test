@@ -27,6 +27,11 @@ class CmsPageBuilderController extends Controller
     public function edit($id)
     {
         $page = CmsPage::query()->findOrFail($id);
+
+        if ($page->isSeoOnly()) {
+            return redirect()->route('cms.pages.seo.edit', $page->id);
+        }
+
         $page->load([
             'translations',
             'links.translations',
