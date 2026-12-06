@@ -12,6 +12,13 @@ class CmsPage extends Model
 {
     use HasFactory, SoftDeletes, HasSeo;
 
+    /** Listing pages that only expose SEO settings (no CMS sections/builder). */
+    public const SEO_ONLY_SLUGS = [
+        'clinics',
+        'doctors',
+        'social-media',
+    ];
+
     protected $table = 'cms_pages';
 
     protected $fillable = [
@@ -24,6 +31,11 @@ class CmsPage extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    public function isSeoOnly(): bool
+    {
+        return in_array($this->slug, self::SEO_ONLY_SLUGS, true);
+    }
 
     /**
      * Get all translations for the page
@@ -67,7 +79,7 @@ class CmsPage extends Model
         $fallbackLocale = $fallbackLocale ?? config('app.fallback_locale', 'en');
 
         $translation = $this->translation($locale);
-        
+
         if ($translation && !empty($translation->$attribute)) {
             return $translation->$attribute;
         }

@@ -8,8 +8,8 @@ $galleryImage = $section->getGalleryMedia($locale)->first(
 	fn ($media) => \App\Support\Cms\CmsGalleryMedia::isImage($media)
 );
 $phoneImg = $galleryImage
-	? (\App\Support\Cms\CmsGalleryMedia::accessibleUrl($galleryImage) ?? $galleryImage->getUrl())
-	: $section->getMediaUrl('images', $locale, asset('frontend/assets/img/normal/download-1-1.png'), true);
+	? (\App\Support\Cms\CmsGalleryMedia::webpUrl($galleryImage) ?? $galleryImage->getUrl())
+	: $section->getMediaUrl('images', $locale, asset('frontend/assets/img/normal/download-1-1.png'), true, 'preview_webp');
 $phoneAlt = $galleryImage
 	? \App\Support\Cms\CmsGalleryMedia::alt($galleryImage)
 	: $section->getMediaAlt('images', $locale, true);
@@ -23,14 +23,14 @@ $cmsGoogleUrl = $googleIt?->content ? strip_tags($googleIt->content) : '';
 $appleUrl = website_store_url('apple', $cmsAppleUrl);
 $googleUrl = website_store_url('google_play', $cmsGoogleUrl);
 @endphp
-<section class="download-area space overflow-hidden background-image" style="background-image: url('{{ asset('frontend/assets/img/download_bg.jpeg') }}');"
+<section class="download-area space overflow-hidden background-image" data-lazy-bg="{{ asset('frontend/assets/img/download_bg.jpeg') }}"
 	id="section-{{ $section->id }}">
 	<div class="container">
 		<div class="row gy-5 align-items-center">
 			<div class="col-xl-6">
 				<div class="download-img">
 					<div class="img1">
-						<img src="{{ $phoneImg }}" alt="{{ $phoneAlt }}" loading="lazy" decoding="async">
+						<img src="{{ $phoneImg }}" alt="{{ $phoneAlt }}" width="420" height="640" loading="lazy" decoding="async">
 					</div>
 				</div>
 			</div>

@@ -132,14 +132,22 @@
 }
 </style>
 
-<x-breadcrumb :title="__('main.social_media')" />
+<x-breadcrumb :title="__('main.social_media')" :h1="$seo['h1'] ?? null" page="social">
+	@if(filled($seo['module_description'] ?? null))
+		<div class="breadcumb-module">{!! $seo['module_description'] !!}</div>
+	@endif
+</x-breadcrumb>
 
 <section class="space social-page-hero">
 	<div class="container">
 		<div class="social-page-intro text-center mb-50">
 			<span class="sub-title">{{ __('main.follow_us') }}</span>
-			<h2 class="sec-title mb-20">{{ __('main.social_media_page_title') }}</h2>
-			<p class="mb-0">{{ __('main.social_media_page_subtitle') }}</p>
+			<h2 class="sec-title mb-20">{{ $seo['h1'] ?? __('main.social_media_page_title') }}</h2>
+			@if(filled($seo['module_description'] ?? null))
+				<div class="mb-0">{!! $seo['module_description'] !!}</div>
+			@else
+				<p class="mb-0">{{ $seo['description'] !== '' ? $seo['description'] : __('main.social_media_page_subtitle') }}</p>
+			@endif
 		</div>
 
 		@if($storePlatforms->isNotEmpty())

@@ -54,12 +54,16 @@ class ClinicsController extends Controller
             ->orderBy($locale === 'en' ? 'name_en' : 'name_ar')
             ->get();
 
-        $seo = $this->seoResolver->resolve(null, $locale, [
-            'title' => __('main.clinics'),
-            'description' => __('clinics.frontend_list_description'),
-            'canonical' => frontend_route('frontend.clinics'),
-            'lcp_image' => frontend_breadcrumb_image('clinics'),
-        ]);
+        $seo = $this->seoResolver->resolveForCmsSlug(
+            'clinics',
+            'frontend.clinics',
+            __('main.clinics')
+        );
+        $seo['description'] = $seo['description'] !== ''
+            ? $seo['description']
+            : __('clinics.frontend_list_description');
+        $seo['og']['description'] = $seo['og']['description'] ?? $seo['description'];
+        $seo['twitter']['description'] = $seo['twitter']['description'] ?? $seo['description'];
 
         return view('frontend.pages.clinics.index', compact(
             'clinics',

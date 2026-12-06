@@ -77,6 +77,8 @@ class FirebasePushNotificationService
             'data' => [
                 'notification_id' => (string) $notification->id,
                 'type' => (string) $notification->type,
+                'reservation_id' => (string) ($notification->reservation_id ?? ''),
+                'is_rated' => $notification->is_rated ? '1' : '0',
                 'app_type' => (string) $notification->app_type,
                 'clinic_id' => (string) ($notification->clinic_id ?? ''),
                 'user_id' => (string) ($notification->user_id ?? ''),
@@ -96,7 +98,7 @@ class FirebasePushNotificationService
         }
 
         if ((int) $notification->app_type === 1) {
-            if ($notification->user_id || ((int) $notification->type === 1 && $notification->receiver_id)) {
+            if ($notification->user_id || (in_array((int) $notification->type, [1, Notifications::TYPE_RESERVATION_RATING], true) && $notification->receiver_id)) {
                 return User::where('id', $notification->user_id ?: $notification->receiver_id)
                     ->whereNotNull('firebase_token')
                     ->where('firebase_token', '<>', '')

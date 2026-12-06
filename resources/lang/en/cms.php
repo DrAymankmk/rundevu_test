@@ -210,6 +210,7 @@ return [
     'cancel'=>'Cancel',
     'error'=>'Error',
     'an_error_occurred'=>'An error occurred',
+    'seo_only_page_locked' => 'This page is SEO-only and cannot be deleted.',
     'success'=>'Link saved successfully',
     'same_window'=>'Same Window',
     'new_window'=>'New Window',

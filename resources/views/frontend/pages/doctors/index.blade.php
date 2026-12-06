@@ -5,14 +5,24 @@
 	$activeSpecialty = $activeSpecialty ?? null;
 	$specialtyName = $specialtyName ?? '';
 	$listTitle = $listTitle ?? __('doctors.page_title');
+	$specialtySeo = $specialtySeo ?? ['module_description' => ''];
 @endphp
-
+@php
+	$breadcrumbModule = $activeSpecialty
+		? ($specialtySeo['module_description'] ?? '')
+		: ($seo['module_description'] ?? '');
+@endphp
 <x-breadcrumb
 	:title="$listTitle"
+	:h1="$seo['h1'] ?? null"
 	:current="$specialtyName !== '' ? $specialtyName : $listTitle"
 	:items="$activeSpecialty ? [['label' => __('doctors.page_title'), 'url' => frontend_route('frontend.doctors')]] : []"
 	page="doctors"
-/>
+>
+	@if(filled($breadcrumbModule))
+		<div class="breadcumb-module">{!! $breadcrumbModule !!}</div>
+	@endif
+</x-breadcrumb>
 
 @include('frontend.pages.home.sections.specialties_section')
 

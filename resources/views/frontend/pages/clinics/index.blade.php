@@ -1,7 +1,11 @@
 @extends('frontend.layout.app')
 
 @section('content')
-<x-breadcrumb :title="__('main.clinics')" />
+<x-breadcrumb :title="__('main.clinics')" :h1="$seo['h1'] ?? null" page="clinics">
+	@if(filled($seo['module_description'] ?? null))
+		<div class="breadcumb-module">{!! $seo['module_description'] !!}</div>
+	@endif
+</x-breadcrumb>
 
 <section class="space-top space-extra-bottom clinics-listing-sec" style="padding: 40px;">
 	<div class="container">

@@ -211,6 +211,7 @@ return [
     'cancel'=>'إلغاء',
     'error'=>'خطأ',
     'an_error_occurred'=>'حدث خطأ',
+    'seo_only_page_locked' => 'هذه الصفحة مخصصة لـ SEO فقط ولا يمكن حذفها.',
     'success'=>'تم حفظ الرابط بنجاح',
     'same_window'=>'نفس النافذة',
     'new_window'=>'نافذة جديدة',

@@ -14,15 +14,112 @@
 
         .messages-table th,
         .messages-table td {
-            vertical-align: middle;
+            vertical-align: top;
         }
 
         .messages-table .message-text,
         .messages-table .reply-text {
-            max-width: 360px;
+            max-width: 380px;
             white-space: normal;
-            word-break: break-word;
+        }
+
+        .message-preview {
+            background: #f8fafc;
+            border: 1px solid #e8edf5;
+            border-radius: 8px;
+            color: #3d4961;
             line-height: 1.7;
+            max-height: 86px;
+            overflow: hidden;
+            padding: 10px 12px;
+            position: relative;
+            text-align: start;
+            white-space: pre-line;
+            word-break: break-word;
+        }
+
+        .message-preview.is-empty {
+            background: #fff6f6;
+            border-color: #ffd8d8;
+            color: #e31b23;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .message-preview.long-text::after {
+            background: linear-gradient(180deg, rgba(248, 250, 252, 0), #f8fafc);
+            bottom: 0;
+            content: "";
+            height: 28px;
+            left: 0;
+            position: absolute;
+            right: 0;
+        }
+
+        .message-media-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .message-thumb {
+            align-items: center;
+            background: #fff;
+            border: 1px solid #dfe7f3;
+            border-radius: 8px;
+            display: inline-flex;
+            height: 64px;
+            justify-content: center;
+            overflow: hidden;
+            width: 84px;
+        }
+
+        .message-thumb img {
+            height: 100%;
+            object-fit: cover;
+            width: 100%;
+        }
+
+        .details-link {
+            display: inline-flex;
+            font-size: 13px;
+            font-weight: 700;
+            margin-top: 8px;
+            padding: 0;
+        }
+
+        .message-details-block {
+            background: #f8fafc;
+            border: 1px solid #e8edf5;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            padding: 14px;
+        }
+
+        .message-details-block h6 {
+            color: #2f3d5c;
+            font-weight: 800;
+            margin-bottom: 10px;
+        }
+
+        .message-details-content {
+            color: #3d4961;
+            line-height: 1.9;
+            max-height: 360px;
+            overflow: auto;
+            white-space: pre-line;
+            word-break: break-word;
+        }
+
+        .message-full-image {
+            border: 1px solid #dfe7f3;
+            border-radius: 8px;
+            display: block;
+            margin-top: 10px;
+            max-height: 420px;
+            max-width: 100%;
+            object-fit: contain;
         }
 
         .messages-table .actions-cell {
@@ -85,17 +182,81 @@
                                         </thead>
                                         <tbody>
                                         @foreach($messages as $index=>$message)
+                                            @php
+                                                $complaintImages = [];
+                                                $replyImages = [];
+
+                                                $rawComplaintImage = $message->getRawOriginal('image') ?? null;
+                                                if (!empty($rawComplaintImage)) {
+                                                    $complaintImages[] = asset('media/clinics/complain/' . $rawComplaintImage);
+                                                }
+
+                                                foreach (['complaint_image', 'complain_image'] as $imageField) {
+                                                    if (!empty($message->{$imageField})) {
+                                                        $complaintImages[] = $message->{$imageField};
+                                                    }
+                                                }
+
+                                                foreach (['reply_image', 'response_image'] as $imageField) {
+                                                    if (!empty($message->{$imageField})) {
+                                                        $replyImages[] = $message->{$imageField};
+                                                    }
+                                                }
+
+                                                $complaintImages = array_values(array_unique($complaintImages));
+                                                $replyImages = array_values(array_unique($replyImages));
+                                                $complainText = trim((string) $message->complain);
+                                                $replyText = trim((string) $message->reply);
+                                                $isLongComplain = mb_strlen($complainText) > 140;
+                                                $isLongReply = mb_strlen($replyText) > 140;
+                                            @endphp
                                             <tr>
                                                 <td style="display: none">{{$index + 1}}</td>
                                                 <td>{{ optional($message->users)->name }}</td>
                                                 <td>{{ optional($message->users)->phone }}</td>
                                                 <td>{{ optional($message->users)->email }}</td>
-                                                <td class="message-text">{{ $message->complain }}</td>
+                                                <td class="message-text">
+                                                    <div class="message-preview {{ $isLongComplain ? 'long-text' : '' }}">{{ $complainText ?: '-' }}</div>
+                                                    @if(count($complaintImages))
+                                                        <div class="message-media-list">
+                                                            @foreach($complaintImages as $image)
+                                                                <a class="message-thumb" href="{{ $image }}" target="_blank" rel="noopener">
+                                                                    <img src="{{ $image }}" alt="{{ $messageLabel }}">
+                                                                </a>
+                                                            @endforeach
+                                                        </div>
+                                                    @endif
+                                                    @if($isLongComplain || count($complaintImages))
+                                                        <button class="btn btn-link details-link" type="button" data-toggle="modal"
+                                                                data-target="#message-details-{{ $message->id }}">
+                                                            {{ trans('admin.show') }}
+                                                        </button>
+                                                    @endif
+                                                </td>
                                                 <td>{{ $message->created_at }}</td>
-                                                @if(!empty($message->reply))
-                                                    <td class="reply-text">{{ $message->reply }}</td>
+                                                @if($replyText !== '' || count($replyImages))
+                                                    <td class="reply-text">
+                                                        <div class="message-preview {{ $isLongReply ? 'long-text' : '' }}">{{ $replyText ?: '-' }}</div>
+                                                        @if(count($replyImages))
+                                                            <div class="message-media-list">
+                                                                @foreach($replyImages as $image)
+                                                                    <a class="message-thumb" href="{{ $image }}" target="_blank" rel="noopener">
+                                                                        <img src="{{ $image }}" alt="{{ trans('admin.reply') }}">
+                                                                    </a>
+                                                                @endforeach
+                                                            </div>
+                                                        @endif
+                                                        @if($isLongReply || count($replyImages))
+                                                            <button class="btn btn-link details-link" type="button" data-toggle="modal"
+                                                                    data-target="#message-details-{{ $message->id }}">
+                                                                {{ trans('admin.show') }}
+                                                            </button>
+                                                        @endif
+                                                    </td>
                                                 @else
-                                                    <td class="reply-text" style="color: #ff0000">{{ trans('admin.no_response') }}</td>
+                                                    <td class="reply-text">
+                                                        <div class="message-preview is-empty">{{ trans('admin.no_response') }}</div>
+                                                    </td>
                                                 @endif
                                                 <td class="actions-cell">
 {{--                                                    @if (auth()->user()->hasPermissionTo('رد على اتصل بنا'))--}}
@@ -130,7 +291,7 @@
                                                                     <button class="close" type="button"
                                                                             data-dismiss="modal"
                                                                             aria-label="Close">
-                                                                        <span aria-hidden="true">×</span></button>
+                                                                        <span aria-hidden="true">&times;</span></button>
                                                                 </div>
                                                                 <div class="modal-body">
                                                                     <form class="needs-validation" novalidate=""
@@ -163,6 +324,53 @@
                                                                     </form>
                                                                 </div>
 
+                                                            </div>
+                                                        </div>
+                                                    </div>
+
+
+                                                    <div class="modal fade" id="message-details-{{ $message->id }}" tabindex="-1"
+                                                         role="dialog" aria-hidden="true">
+                                                        <div class="modal-dialog modal-lg" role="document">
+                                                            <div class="modal-content">
+                                                                <div class="modal-header">
+                                                                    <h5 class="modal-title">{{ $pageTitle }} - {{ optional($message->users)->name }}</h5>
+                                                                    <button class="close" type="button"
+                                                                            data-dismiss="modal"
+                                                                            aria-label="Close">
+                                                                        <span aria-hidden="true">&times;</span></button>
+                                                                </div>
+                                                                <div class="modal-body">
+                                                                    <div class="message-details-block">
+                                                                        <h6>{{ $messageLabel }}</h6>
+                                                                        <div class="message-details-content">{{ $complainText ?: '-' }}</div>
+                                                                        @foreach($complaintImages as $image)
+                                                                            <a href="{{ $image }}" target="_blank" rel="noopener">
+                                                                                <img class="message-full-image" src="{{ $image }}" alt="{{ $messageLabel }}">
+                                                                            </a>
+                                                                        @endforeach
+                                                                    </div>
+
+                                                                    <div class="message-details-block">
+                                                                        <h6>{{ trans('admin.reply') }}</h6>
+                                                                        @if($replyText !== '' || count($replyImages))
+                                                                            @if($replyText !== '')
+                                                                                <div class="message-details-content">{{ $replyText }}</div>
+                                                                            @endif
+                                                                            @foreach($replyImages as $image)
+                                                                                <a href="{{ $image }}" target="_blank" rel="noopener">
+                                                                                    <img class="message-full-image" src="{{ $image }}" alt="{{ trans('admin.reply') }}">
+                                                                                </a>
+                                                                            @endforeach
+                                                                        @else
+                                                                            <div class="message-preview is-empty">{{ trans('admin.no_response') }}</div>
+                                                                        @endif
+                                                                    </div>
+                                                                </div>
+                                                                <div class="modal-footer">
+                                                                    <button class="btn btn-secondary" type="button"
+                                                                            data-dismiss="modal">{{ trans('admin.close') }}</button>
+                                                                </div>
                                                             </div>
                                                         </div>
                                                     </div>

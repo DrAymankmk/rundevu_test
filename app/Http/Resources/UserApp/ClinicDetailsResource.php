@@ -22,6 +22,7 @@ class ClinicDetailsResource extends JsonResource
         return [
             'id' => $this->id,
             'image' => $this->image,
+            'slug' => $request->header('lang') == 'en' ? $this->slug_en : $this->slug,
             'points_enabled' => $this->points_enabled,
             'name' => $this->name,
             'name_en' => $this->name_en,

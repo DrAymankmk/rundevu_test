@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.takaful.rendezvous",
+      "sha256_cert_fingerprints": [
+        "F1:DA:63:53:BD:C8:A5:5C:9B:19:25:68:2B:F1:EE:6E:83:ED:BA:55:53:26:26:24:9A:2C:DD:FE:DC:97:94:EA"
+      ]
+    }
+  }
+]

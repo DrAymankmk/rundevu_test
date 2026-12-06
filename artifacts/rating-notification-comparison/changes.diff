@@ -1,0 +1,79 @@
+diff --git a/app/Http/Controllers/AdminPanel/Reception/AppointmentsController.php b/app/Http/Controllers/AdminPanel/Reception/AppointmentsController.php
+index 73029ee..f61d230 100644
+--- a/app/Http/Controllers/AdminPanel/Reception/AppointmentsController.php
++++ b/app/Http/Controllers/AdminPanel/Reception/AppointmentsController.php
+@@ -290,7 +290,7 @@ public function completeReservation($id)
+                 'clinic_id' => $reservation->clinic_id,
+                 'user_id' => $this->reservationNotificationUserId($reservation),
+                 'receiver_id' => $this->reservationNotificationUserId($reservation),
+-                'type' => 1,
++                'type' => Notifications::TYPE_RESERVATION_RATING,
+                 'app_type' => 1,
+                 'title_ar' => 'قيّم حجزك',
+                 'title_en' => 'Rate your booking',
+diff --git a/app/Http/Resources/NotificationsResource.php b/app/Http/Resources/NotificationsResource.php
+index ee3178e..c4c68b2 100644
+--- a/app/Http/Resources/NotificationsResource.php
++++ b/app/Http/Resources/NotificationsResource.php
+@@ -16,6 +16,7 @@ public function toArray($request)
+     {
+         return [
+             'id'            => $this->id,
++            'type'          => (int) $this->type,
+             'title'      => $this->title,
+             'message'      => $this->message,
+             'flag'      => (int)$this->flag,
+diff --git a/app/Models/Notifications.php b/app/Models/Notifications.php
+index 9f2f5d5..b20507e 100644
+--- a/app/Models/Notifications.php
++++ b/app/Models/Notifications.php
+@@ -11,8 +11,25 @@ class Notifications extends Model
+ {
+     use HasFactory;
+ 
+-    public $fillable = ['admin_id','user_id','clinic_id','receiver_id','type','app_type','image','title_en', 'title_ar','message_en','message_ar','status'];
+-
++    public const TYPE_RESERVATION_RATING = 3;
++
++    public $fillable = [
++        'admin_id',
++        'user_id',
++        'clinic_id',
++        'receiver_id',
++        'type',
++        'app_type',
++        'image',
++        'title_en',
++        'title_ar',
++        'message_en',
++        'message_ar',
++        'url',
++        'coupon_status',
++        'flag',
++        'status',
++    ];
+     protected static function booted()
+     {
+         static::created(function (Notifications $notification) {
+@@ -66,7 +83,7 @@ public function userAppBroadcastChannels()
+             return [];
+         }
+ 
+-        $userId = $this->user_id ?: ($type === 1 ? $this->receiver_id : null);
++        $userId = $this->user_id ?: (in_array($type, [1, self::TYPE_RESERVATION_RATING], true) ? $this->receiver_id : null);
+ 
+         if ($userId) {
+             return ['user-notify.' . $userId];
+diff --git a/app/Services/FirebasePushNotificationService.php b/app/Services/FirebasePushNotificationService.php
+index 52a31ed..729e9b6 100644
+--- a/app/Services/FirebasePushNotificationService.php
++++ b/app/Services/FirebasePushNotificationService.php
+@@ -96,7 +96,7 @@ private function tokensForNotification(Notifications $notification): Collection
+         }
+ 
+         if ((int) $notification->app_type === 1) {
+-            if ($notification->user_id || ((int) $notification->type === 1 && $notification->receiver_id)) {
++            if ($notification->user_id || (in_array((int) $notification->type, [1, Notifications::TYPE_RESERVATION_RATING], true) && $notification->receiver_id)) {
+                 return User::where('id', $notification->user_id ?: $notification->receiver_id)
+                     ->whereNotNull('firebase_token')
+                     ->where('firebase_token', '<>', '')

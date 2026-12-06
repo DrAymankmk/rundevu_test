@@ -30,6 +30,7 @@
 
 <x-breadcrumb
 	:title="$doctor->name"
+	:h1="$seo['h1'] ?? null"
 	:items="[['label' => __('doctors.page_title'), 'url' => frontend_route('frontend.doctors')]]"
 	:current="\Illuminate\Support\Str::limit($doctor->name, 40)"
 />

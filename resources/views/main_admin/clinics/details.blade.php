@@ -289,6 +289,22 @@
                                             <label class="form-check-label" for="rendezvous_badge_enabled">@lang('main.rendezvous_badge_enabled')</label>
                                         </div>
                                     </div>
+
+                                    <div class="row g-3 align-items-end mt-1">
+                                        <div class="col-lg-4">
+                                            <label class="form-label">@lang('main.deal_revenue_type')</label>
+                                            <select name="deal_revenue_type" class="form-control">
+                                                <option value="">—</option>
+                                                <option value="percentage" {{ old('deal_revenue_type', $contract->deal_revenue_type) === 'percentage' ? 'selected' : '' }}>@lang('main.deal_revenue_percentage')</option>
+                                                <option value="fixed" {{ old('deal_revenue_type', $contract->deal_revenue_type) === 'fixed' ? 'selected' : '' }}>@lang('main.deal_revenue_fixed')</option>
+                                            </select>
+                                        </div>
+                                        <div class="col-lg-4">
+                                            <label class="form-label">@lang('main.deal_revenue_amount')</label>
+                                            <input type="number" name="deal_revenue_amount" class="form-control" min="0" step="0.01" value="{{ old('deal_revenue_amount', $contract->deal_revenue_amount ?? 0) }}">
+                                        </div>
+                                    </div>
+
                                     <div class="col-lg-3 text-lg-end">
                                         <button type="submit" class="btn btn-primary w-100">
                                             <i class="ti ti-device-floppy me-1"></i>@lang('main.save_contract')
@@ -886,14 +902,24 @@
         let clinicDetailsMap, clinicDetailsMarker, clinicDetailsAutocomplete, clinicDetailsGeocoder;
         let clinicDetailsSelectedAddress = '';
         let clinicDetailsIsGeocodingBeforeSubmit = false;
+        let clinicDetailsLocationRevision = 0;
 
         function initClinicDetailsLocationMap() {
-            const defaultLocation = {
-                lat: {{ old('lat', $clinic->lat) ?: 21.485811 }},
-                lng: {{ old('lng', $clinic->lng) ?: 39.192505 }},
-            };
+            const latValue = document.getElementById('clinic_details_lat').value.trim();
+            const lngValue = document.getElementById('clinic_details_lng').value.trim();
+            const hasSavedLocation = latValue !== '' && lngValue !== ''
+                && Number.isFinite(Number(latValue)) && Math.abs(Number(latValue)) <= 90
+                && Number.isFinite(Number(lngValue)) && Math.abs(Number(lngValue)) <= 180;
+            const defaultLocation = hasSavedLocation
+                ? { lat: Number(latValue), lng: Number(lngValue) }
+                : { lat: 21.485811, lng: 39.192505 };
             const addressInput = document.getElementById('clinic_details_address');
             const form = document.getElementById('clinic-details-form');
+            clinicDetailsSelectedAddress = hasSavedLocation ? addressInput.value.trim() : '';
+            addressInput.addEventListener('input', function () {
+                clinicDetailsLocationRevision++;
+                addressInput.setCustomValidity('');
+            });
 
             clinicDetailsGeocoder = new google.maps.Geocoder();
             clinicDetailsMap = new google.maps.Map(document.getElementById('clinic_details_map'), {
@@ -906,13 +932,14 @@
 
             clinicDetailsMarker = new google.maps.Marker({
                 position: defaultLocation,
-                map: clinicDetailsMap,
+                map: hasSavedLocation ? clinicDetailsMap : null,
                 draggable: true,
             });
 
             clinicDetailsAutocomplete = new google.maps.places.Autocomplete(addressInput, { types: ['geocode'] });
             clinicDetailsAutocomplete.addListener('place_changed', function () {
                 const place = clinicDetailsAutocomplete.getPlace();
+                clinicDetailsLocationRevision++;
                 if (!place.geometry) {
                     clinicDetailsGeocodeAddress(addressInput.value);
                     return;
@@ -940,26 +967,35 @@
                 const lat = document.getElementById('clinic_details_lat').value;
                 const lng = document.getElementById('clinic_details_lng').value;
 
-                if (clinicDetailsIsGeocodingBeforeSubmit || !address || (address === clinicDetailsSelectedAddress && lat && lng)) {
+                if (!address || (address === clinicDetailsSelectedAddress && lat && lng)) {
                     return;
                 }
 
                 event.preventDefault();
+                if (clinicDetailsIsGeocodingBeforeSubmit) return;
+                clinicDetailsIsGeocodingBeforeSubmit = true;
+                const submitter = event.submitter;
                 clinicDetailsGeocodeAddress(address, function () {
-                    clinicDetailsIsGeocodingBeforeSubmit = true;
-                    form.submit();
+                    clinicDetailsIsGeocodingBeforeSubmit = false;
+                    form.requestSubmit(submitter || undefined);
                 }, function () {
-                    clinicDetailsIsGeocodingBeforeSubmit = true;
-                    form.submit();
+                    clinicDetailsIsGeocodingBeforeSubmit = false;
+                    addressInput.setCustomValidity(@json(__('main.location_lookup_failed')));
+                    addressInput.reportValidity();
                 });
             });
         }
 
         function clinicDetailsSetMarker(location, updateAddress) {
+            clinicDetailsLocationRevision++;
+            clinicDetailsMarker.setMap(clinicDetailsMap);
             clinicDetailsMarker.setPosition(location);
             clinicDetailsMap.panTo(location);
             clinicDetailsMap.setZoom(15);
             clinicDetailsSetLatLng(location);
+            const addressInput = document.getElementById('clinic_details_address');
+            addressInput.setCustomValidity('');
+            clinicDetailsSelectedAddress = addressInput.value.trim();
 
             if (updateAddress) {
                 clinicDetailsReverseGeocode(location);
@@ -972,7 +1008,9 @@
         }
 
         function clinicDetailsReverseGeocode(location) {
+            const revision = clinicDetailsLocationRevision;
             clinicDetailsGeocoder.geocode({ location: location }, function (results, status) {
+                if (revision !== clinicDetailsLocationRevision) return;
                 if (status === 'OK' && results[0]) {
                     document.getElementById('clinic_details_address').value = results[0].formatted_address;
                     clinicDetailsSelectedAddress = results[0].formatted_address;
@@ -986,7 +1024,12 @@
                 return;
             }
 
+            const revision = clinicDetailsLocationRevision;
             clinicDetailsGeocoder.geocode({ address: address }, function (results, status) {
+                if (revision !== clinicDetailsLocationRevision) {
+                    clinicDetailsIsGeocodingBeforeSubmit = false;
+                    return;
+                }
                 if (status === 'OK' && results[0]) {
                     clinicDetailsSetMarker(results[0].geometry.location, false);
                     document.getElementById('clinic_details_address').value = results[0].formatted_address;

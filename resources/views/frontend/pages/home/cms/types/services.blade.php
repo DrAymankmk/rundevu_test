@@ -53,7 +53,7 @@ return [
 ];
 };
 @endphp
-<section class="background-image position-relative overflow-hidden space" id="section-{{ $section->id }}" style="background-image: url('{{ $bg }}');">
+<section class="background-image position-relative overflow-hidden space" id="section-{{ $section->id }}" data-lazy-bg="{{ $bg }}">
 	<div class="container">
 		<div class="row justify-content-center">
 			<div class="col-xl-5">
@@ -77,7 +77,7 @@ return [
 				($defaultIcons[$idx % 3] ?? 'service_1_1.svg')), true);
 				$simg = $item->getMediaUrl('images', $locale,
 				asset('frontend/assets/img/service/' . ($defaultImg[$idx % 3] ??
-				'service_2_1.jpg')), true);
+				'service_2_1.jpg')), true, 'preview_webp');
 				$simgAlt = $item->getMediaAlt('images', $locale, true);
 				$itemLink = $getItemLink($item);
 				@endphp
@@ -89,6 +89,7 @@ return [
 								<div class="box-icon box-icon--fit">
 									<img src="{{ $icon }}"
 										alt="{{ $it?->title ?: __('Service') }}"
+										width="64" height="64"
 										loading="lazy"
 										decoding="async">
 								</div>
@@ -115,7 +116,7 @@ return [
 							<div class="box-right-wrapp">
 								<div class="box-img global-img">
 									<img src="{{ $simg }}"
-										alt="{{ $simgAlt }}" decoding="async" loading="lazy">
+										alt="{{ $simgAlt }}" width="480" height="360" decoding="async" loading="lazy">
 								</div>
 								@if($itemLink)
 								<div class="service-btn">

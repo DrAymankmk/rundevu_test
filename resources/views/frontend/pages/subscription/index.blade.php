@@ -2,7 +2,7 @@
 
 @section('content')
 
-<x-breadcrumb :title="__('main.subscription')" />
+<x-breadcrumb :title="__('main.subscription')" :h1="$seo['h1'] ?? null" />
 @if(isset($cmsPageSections) && $cmsPageSections->isNotEmpty())
 @foreach($cmsPageSections as $section)
 @include('frontend.pages.subscription.cms.render', [

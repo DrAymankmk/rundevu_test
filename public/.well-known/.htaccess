@@ -1,0 +1,7 @@
+<IfModule mod_mime.c>
+    AddType application/json .json
+</IfModule>
+
+<Files "apple-app-site-association">
+    ForceType application/json
+</Files>

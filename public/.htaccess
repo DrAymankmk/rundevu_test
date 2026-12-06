@@ -32,6 +32,7 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex"
     <FilesMatch "\.(?i:css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|eot)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
         Header unset Pragma
@@ -52,6 +53,8 @@
     # Serve SEO files through Laravel so URLs match the current server host.
     RewriteRule ^robots\.txt$ index.php [L]
     RewriteRule ^sitemap\.xml$ index.php [L]
+    RewriteRule ^\.well-known/assetlinks\.json$ index.php [L]
+    RewriteRule ^\.well-known/apple-app-site-association$ index.php [L]
 
     # Redirect Trailing Slashes If Not A Folder...
     RewriteCond %{REQUEST_FILENAME} !-d

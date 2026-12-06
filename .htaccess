@@ -23,6 +23,7 @@
 </IfModule>
 
 <IfModule mod_headers.c>
+    Header always set X-Robots-Tag "noindex"
     <FilesMatch "\.(?i:css|js|mjs|png|jpe?g|gif|svg|webp|ico|woff2?|ttf|otf|eot)$">
         Header set Cache-Control "public, max-age=31536000, immutable"
     </FilesMatch>
@@ -34,6 +35,9 @@
 </IfModule>
 
 RewriteEngine On
+
+RewriteRule ^public/\.well-known/(.*)$ .well-known/$1 [R=301,L]
+RewriteRule ^\.well-known/(.*)$ public/.well-known/$1 [L]
 
 RewriteCond %{REQUEST_FILENAME} -d [OR]
 RewriteCond %{REQUEST_FILENAME} -f

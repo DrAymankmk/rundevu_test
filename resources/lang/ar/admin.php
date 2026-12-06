@@ -1228,6 +1228,7 @@ return [
     'enter_consultation_price' => 'ادخل سعر الكشف',
     'enter_doctor_bio_ar' => 'ادخل نبذة مختصرة عربي',
     'enter_doctor_bio_en' => 'ادخل نبذة مختصرة إنجليزي',
+    'address_en' => 'العنوان بالانجليزية',
 
 
 

@@ -47,6 +47,8 @@ class UserNotificationEvent implements ShouldBroadcast
             'data' => [
                 'id' => $notification->id,
                 'type' => (int) $notification->type,
+                'reservation_id' => $notification->reservation_id ? (int) $notification->reservation_id : null,
+                'is_rated' => $notification->is_rated,
                 'app_type' => (int) $notification->app_type,
                 'user_id' => $notification->user_id ?: $notification->receiver_id,
                 'clinic_id' => $notification->clinic_id,

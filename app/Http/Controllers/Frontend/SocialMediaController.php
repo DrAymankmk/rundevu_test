@@ -16,12 +16,16 @@ class SocialMediaController extends Controller
         $platforms = website_social_platforms();
         $storePlatforms = website_store_platforms();
 
-        $seo = $this->seoResolver->defaults([
-            'title' => __('main.social_media'),
-            'description' => __('main.social_media_page_subtitle'),
-            'canonical' => frontend_route('frontend.social'),
-            'lcp_image' => frontend_breadcrumb_image('social'),
-        ]);
+        $seo = $this->seoResolver->resolveForCmsSlug(
+            'social-media',
+            'frontend.social',
+            __('main.social_media')
+        );
+        $seo['description'] = $seo['description'] !== ''
+            ? $seo['description']
+            : __('main.social_media_page_subtitle');
+        $seo['og']['description'] = $seo['og']['description'] ?? $seo['description'];
+        $seo['twitter']['description'] = $seo['twitter']['description'] ?? $seo['description'];
 
         return view('frontend.pages.social.index', compact('platforms', 'storePlatforms', 'seo'));
     }

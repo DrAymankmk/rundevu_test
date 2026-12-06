@@ -1,7 +1,7 @@
 @extends('frontend.layout.app')
 
 @section('content')
-<x-breadcrumb :title="__('main.about_us')"/>
+<x-breadcrumb :title="__('main.about_us')" :h1="$seo['h1'] ?? null"/>
 @if(isset($cmsPageSections) && $cmsPageSections->isNotEmpty())
 @foreach($cmsPageSections as $section)
 @include('frontend.pages.about.cms.render', ['section' => $section])

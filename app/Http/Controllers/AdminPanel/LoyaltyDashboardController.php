@@ -83,10 +83,10 @@ class LoyaltyDashboardController extends Controller
         $validated = $this->validateCouponRequest($request, true);
 
         LoyaltyRewardCoupon::create($validated + [
-            'clinic_id' => $this->loyaltyClinicId(),
-            'branch_ids' => [],
-            'status' => 1,
-        ]);
+                'clinic_id' => $this->loyaltyClinicId(),
+                'branch_ids' => [],
+                'status' => 1,
+            ]);
 
         session()->flash('success', trans('messages.Added'));
 
@@ -172,17 +172,6 @@ class LoyaltyDashboardController extends Controller
         return redirect()->back();
     }
 
-    public function transactions()
-    {
-        $this->ensureLoyaltyEnabled();
-
-        $data['transactions'] = $this->forCurrentLoyaltyClinic(LoyaltyPointTransaction::with(['user', 'reservation']))
-            ->latest()
-            ->paginate(20);
-
-        return view('loyalty.transactions', compact('data'));
-    }
-
     private function validateCouponRequest(Request $request, bool $isCreate): array
     {
         $validated = $request->validate([
@@ -219,5 +208,16 @@ class LoyaltyDashboardController extends Controller
         );
 
         return $validated;
+    }
+
+    public function transactions()
+    {
+        $this->ensureLoyaltyEnabled();
+
+        $data['transactions'] = $this->forCurrentLoyaltyClinic(LoyaltyPointTransaction::with(['user', 'reservation']))
+            ->latest()
+            ->paginate(20);
+
+        return view('loyalty.transactions', compact('data'));
     }
 }

@@ -82,6 +82,16 @@
                                         class="fa-solid fa-file-invoice-dollar"></i></span>
                                 <span>@lang('financial_reports.title')</span></a></li>
 
+                            <li><a href="{{ route('deals.index') }}"><span
+                                        class="menu-side clinic-admin-menu-icon"><i
+                                            class="fa-solid fa-handshake"></i></span>
+                                    <span>@lang('main.deals')</span></a></li>
+
+                            <li><a href="{{ route('deals-financial.index') }}"><span
+                                        class="menu-side clinic-admin-menu-icon"><i
+                                            class="fa-solid fa-coins"></i></span>
+                                    <span>@lang('main.deals_financial')</span></a></li>
+
                         <li><a href="{{ route('analytics.index') }}"><span
                                     class="menu-side clinic-admin-menu-icon"><i
                                         class="fa-solid fa-chart-line"></i></span>
@@ -105,7 +115,13 @@
                                         alt=""></span>
                                 <span>@lang('main.loyalty_point_rules')</span></a></li>
 
-                        <li><a href="{{ route('admin-supervisor') }}"><span class="menu-side"><img
+                            <li><a href="{{ route('loyalty-coupons') }}"><span class="menu-side"><img
+                                            style="background-color: #888"
+                                            src="/media/icons/my_points.png"
+                                            alt=""></span>
+                                    <span>@lang('main.loyalty_coupons')</span></a></li>
+
+                            <li><a href="{{ route('admin-supervisor') }}"><span class="menu-side"><img
                                         style="background-color: #888"
                                         src="/media/icons/personal_information.png"
                                         alt=""></span>
@@ -217,6 +233,11 @@
                                 class="fa-solid fa-gift"></i></span>
                         <span>@lang('main.loyalty_program')</span></a></li>
                 @endclinicModule
+
+                <li><a href="{{ route('manage-deals.index') }}"><span
+                            class="menu-side clinic-admin-menu-icon"><i
+                                class="fa-solid fa-handshake"></i></span>
+                        <span>@lang('deals.manage_deals')</span></a></li>
                 <!-- pharmacy -->
             @elseif(in_array(auth()->user()->app_type, [5, 4, 25, 26]))
                 @clinicModule('points')
@@ -274,6 +295,29 @@
                                     class="fa-solid fa-tags"></i></span>
                             <span>@lang('admin.Manage Offers')</span></a></li>
 
+                    <li><a href="{{ route('offer-requests') }}"><span class="menu-side clinic-admin-menu-icon"><i class="fa-solid fa-list"></i></span>
+                            <span>{{ __('offer_requests.title') }}</span></a></li>
+
+                    @if(auth()->user()->id == 237)
+                    <li class="submenu">
+                        <a href="#"><span class="menu-side clinic-admin-menu-icon"><i
+                                    class="fa-solid fa-handshake"></i></span>
+                            <span>@lang('main.deals')</span>
+                            <span class="menu-arrow"></span></a>
+                        <ul style="display: none;">
+                            <li><a href="{{ route('clinic-deals.index') }}"
+                                   class="{{ request()->routeIs('clinic-deals.*') ? 'active' : '' }}">@lang('deals.clinic_deals')</a>
+                            </li>
+                            <li><a href="{{ route('clinic-deals-financial.index') }}"
+                                   class="{{ request()->routeIs('clinic-deals-financial.*') ? 'active' : '' }}">@lang('deals_financial.clinic_title')</a>
+                            </li>
+                            <li><a href="{{ route('manage-deals.index') }}"
+                                   class="{{ request()->routeIs('manage-deals.*') ? 'active' : '' }}">@lang('deals.manage_deals')</a>
+                            </li>
+                        </ul>
+                    </li>
+                    @endif
+
                     <li><a href="{{ route('specialties') }}"><span class="menu-side clinic-admin-menu-icon"><i
                                     class="fa-solid fa-stethoscope"></i></span>
                             <span>@lang('admin.Manage available specialties')</span></a></li>
@@ -293,11 +337,11 @@
                                     class="fa-solid fa-comments"></i></span>
                             <span>@lang('admin.Complaints Box')</span></a></li>
 
-                    <li><a href="{{ route('financial-reports.index') }}"
-                           class="{{ request()->routeIs('financial-reports.index') ? 'active' : '' }}"><span
-                                class="menu-side clinic-admin-menu-icon"><i
-                                    class="fa-solid fa-file-invoice-dollar"></i></span>
-                            <span>@lang('financial_reports.title')</span></a></li>
+{{--                    <li><a href="{{ route('financial-reports.index') }}"--}}
+{{--                           class="{{ request()->routeIs('financial-reports.index') ? 'active' : '' }}"><span--}}
+{{--                                class="menu-side clinic-admin-menu-icon"><i--}}
+{{--                                    class="fa-solid fa-file-invoice-dollar"></i></span>--}}
+{{--                            <span>@lang('financial_reports.title')</span></a></li>--}}
 
                     <li><a href="{{ route('clinic-reports.appointments') }}"
                            class="{{ request()->routeIs('clinic-reports.appointments') ? 'active' : '' }}"><span

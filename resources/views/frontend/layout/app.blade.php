@@ -24,10 +24,20 @@
         return asset($relative) . '?v=' . $version;
     };
     $logoPngUrl = frontend_logo_url('png');
-    $logoWebpUrl = is_file(public_path('frontend/assets/img/logo.webp')) ? frontend_logo_url('webp') : null;
+    $logoWebpUrl = frontend_logo_webp_available() ? frontend_logo_url('webp') : null;
     $logoPreloadUrl = $logoWebpUrl ?: $logoPngUrl;
-    $themeCss = $isRtl ? $frontendCss('rtl_style.min.css') : $frontendCss('style.min.css');
-    $fontUrl = 'https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&family=Outfit:wght@400;500;600;700&family=Saira:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap';
+    // Render-blocking CSS: use the copies with unused template rules removed
+    // (built by tools/purge_theme_css.py), or the full files if they are missing.
+    $purgedCss = static function (string $file) use ($frontendCss): string {
+        $purged = str_replace('.min.css', '.purged.min.css', $file);
+
+        return $frontendCss(is_file(public_path('frontend/assets/css/' . $purged)) ? $purged : $file);
+    };
+    $bootstrapCss = $purgedCss('bootstrap.min.css');
+    $themeCss = $purgedCss($isRtl ? 'rtl_style.min.css' : 'style.min.css');
+    // Upright faces only: the theme CSS never requests italics, so those font files were dead weight.
+    // No Inter "opsz" axis: it made the Inter file roughly 50% larger for a barely visible difference.
+    $fontUrl = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Outfit:wght@400..700&family=Saira:wght@400..700&display=swap';
     $lcpImage = $seo['lcp_image'] ?? null;
     $deferCss = static function (string $href): string {
         return '<link rel="stylesheet" href="' . e($href) . '" media="print" onload="this.media=\'all\'">'
@@ -38,7 +48,18 @@
 
 <head>
     <meta charset="utf-8">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    @php
+        $hasSession = false;
+        try {
+            $hasSession = request()->hasSession() && request()->session()->isStarted();
+        } catch (\Throwable $e) {
+            $hasSession = false;
+        }
+    @endphp
+    @if($hasSession)
+        <meta name="csrf-token" content="{{ csrf_token() }}">
+    @endif
+    <meta name="csrf-token-url" content="{{ url('/csrf-token') }}">
     <meta http-equiv="x-ua-compatible" content="ie=edge">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     @include('frontend.layout.partials.seo-meta', ['seo' => $seo ?? []])
@@ -58,7 +79,7 @@
         <link rel="stylesheet" href="{{ $fontUrl }}">
     </noscript>
 
-    <link rel="preload" as="style" href="{{ $frontendCss('bootstrap.min.css') }}">
+    <link rel="preload" as="style" href="{{ $bootstrapCss }}">
     <link rel="preload" as="style" href="{{ $themeCss }}">
     @if($logoWebpUrl)
         <link rel="preload" as="image" href="{{ $logoPreloadUrl }}" type="image/webp">
@@ -66,33 +87,58 @@
         <link rel="preload" as="image" href="{{ $logoPreloadUrl }}">
     @endif
     @if($lcpImage)
-        <link rel="preload" as="image" href="{{ $lcpImage }}" fetchpriority="high">
+        <link rel="preload" as="image" href="{{ $lcpImage }}" @if(!empty($seo['lcp_image_srcset'])) imagesrcset="{{ $seo['lcp_image_srcset'] }}" imagesizes="100vw" @endif fetchpriority="high">
     @endif
     @stack('head')
 
     {{-- Critical CSS only (blocks first paint). Everything else is deferred. --}}
-    <link rel="stylesheet" href="{{ $frontendCss('bootstrap.min.css') }}">
+    <link rel="stylesheet" href="{{ $bootstrapCss }}">
     <link rel="stylesheet" href="{{ $themeCss }}">
     {!! $deferCss($frontendCss('randevu-overrides.min.css')) !!}
-    {!! $deferCss($frontendCss('fontawesome.min.css')) !!}
-    <link rel="preload" as="font" type="font/woff2" crossorigin
-          href="{{ asset('frontend/assets/fonts/fontawesome/fa-solid-900.woff2') }}">
+    {{-- Icons the site uses (~20 KB CSS + 12 KB fonts, built by tools/build_fontawesome_subset.py).
+         The other icon rules load only if the page shows an icon outside the subset (see bottom). --}}
+    <link rel="stylesheet" href="{{ $frontendCss('fontawesome-subset.min.css') }}" media="print" onload="this.media='all'">
+    <noscript>
+        <link rel="stylesheet" href="{{ $frontendCss('fontawesome-subset.min.css') }}">
+        <link rel="stylesheet" href="{{ $frontendCss('fontawesome-rest.min.css') }}">
+    </noscript>
     {!! $deferCss($frontendCss('swiper-bundle.min.css')) !!}
     {!! $deferCss($frontendCss('magnific-popup.min.css')) !!}
     @stack('styles')
     <style>
+        /* Prevent RTL pages from gaining a huge horizontal scroll area.
+           body already uses overflow-x:hidden; html must too or off-screen
+           absolute children (e.g. skip-link) expand document scrollWidth. */
+        html {
+            overflow-x: clip;
+        }
         .skip-link {
             position: absolute;
-            left: -9999px;
-            top: 0;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            clip-path: inset(50%);
+            white-space: nowrap;
+            border: 0;
             z-index: 10000;
             background: #0b1b4a;
             color: #fff;
-            padding: 8px 16px;
         }
         .skip-link:focus {
-            left: 8px;
+            position: fixed;
+            inset-inline-start: 8px;
             top: 8px;
+            width: auto;
+            height: auto;
+            margin: 0;
+            padding: 8px 16px;
+            overflow: visible;
+            clip: auto;
+            clip-path: none;
+            white-space: normal;
         }
     </style>
 </head>
@@ -103,13 +149,13 @@
 
 <div class="th-menu-wrapper">
     <div class="th-menu-area text-center">
-        <button class="th-menu-toggle" type="button" aria-label="{{ __('main.wa_close') }}"><i class="fal fa-times"></i></button>
+        <button class="th-menu-toggle" type="button" aria-label="{{ __('main.menu_close') }}"><i class="fal fa-times" aria-hidden="true"></i></button>
         <div class="mobile-logo">
             <a href="{{ frontend_route('frontend.home') }}">
                 @include('frontend.layout.partials.site-logo', ['logoFetchPriority' => 'high'])
             </a>
         </div>
-        <div class="th-mobile-menu">
+        <div class="th-mobile-menu" id="mobile-menu">
             <ul>
                 <li><a href="{{ frontend_route('frontend.home') }}">{{ __('main.home') }}</a></li>
                 <li><a href="{{ frontend_route('frontend.about') }}">{{ __('main.about') }}</a></li>
@@ -145,10 +191,35 @@
 <div class="scroll-top">
     <svg class="progress-circle svg-content" width="100%" height="100%" viewBox="-1 -1 102 102" aria-hidden="true">
         <path d="M50,1 a49,49 0 0,1 0,98 a49,49 0 0,1 0,-98"
-              style="transition: stroke-dashoffset 10ms linear 0s; stroke-dasharray: 307.919, 307.919; stroke-dashoffset: 307.919;">
+              style="stroke-dasharray: 307.919, 307.919; stroke-dashoffset: 307.919;">
         </path>
     </svg>
 </div>
+
+{{-- Below-the-fold section backgrounds (data-lazy-bg): fetch only when near the screen,
+     so they do not compete with the hero for bandwidth on phones. --}}
+<script>
+    (function () {
+        var els = document.querySelectorAll('[data-lazy-bg]');
+        function show(el) {
+            el.style.backgroundImage = 'url("' + el.getAttribute('data-lazy-bg') + '")';
+            el.removeAttribute('data-lazy-bg');
+        }
+        if (!('IntersectionObserver' in window)) {
+            els.forEach(show);
+            return;
+        }
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (entry) {
+                if (entry.isIntersecting) {
+                    io.unobserve(entry.target);
+                    show(entry.target);
+                }
+            });
+        }, { rootMargin: '400px 0px' });
+        els.forEach(function (el) { io.observe(el); });
+    })();
+</script>
 
 {{-- Critical path: menu, slider, UI --}}
 <script src="{{ $frontendJs('vendor/jquery-3.7.1.min.js') }}" defer></script>
@@ -163,7 +234,7 @@
             @json($frontendJs('jquery.counterup.min.js')),
             @json($frontendJs('circle-progress.js')),
             @json($frontendJs('nice-select.min.js')),
-            @json($frontendJs('wow.min.js')),
+            // WOW removed: overlaps GSAP ScrollTrigger for scroll reveals
             @json($frontendJs('gsap.min.js')),
             @json($frontendJs('ScrollTrigger.min.js')),
             @json($frontendJs('SplitText.js'))
@@ -201,14 +272,57 @@
         }
     })();
 </script>
-@if(config('website_visit_logs.enabled', true) && !empty($websiteVisitLogId))
+{{-- Load the remaining Font Awesome icon rules only when an icon on the page has no glyph yet
+     (e.g. an icon picked in the CMS that is not in the prebuilt subset). --}}
+<script>
+    (function () {
+        var restHref = @json($frontendCss('fontawesome-rest.min.css'));
+        var added = false;
+        function missingIcon() {
+            var els = document.querySelectorAll('[class*="fa-"]');
+            for (var i = 0; i < els.length; i++) {
+                var cls = typeof els[i].className === 'string' ? els[i].className : (els[i].getAttribute('class') || '');
+                if (!/(^|\s)fa-[a-z0-9]/.test(cls)) continue;
+                var before = getComputedStyle(els[i], '::before');
+                if (before.fontFamily.indexOf('Font Awesome') === -1) continue;
+                if (!before.content || before.content === 'none' || before.content === 'normal') return true;
+            }
+            return false;
+        }
+        function check() {
+            if (added || !missingIcon()) return;
+            added = true;
+            var link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = restHref;
+            document.head.appendChild(link);
+        }
+        function schedule() {
+            if ('requestIdleCallback' in window) {
+                requestIdleCallback(check, { timeout: 2000 });
+            } else {
+                setTimeout(check, 200);
+            }
+        }
+        if (document.readyState === 'complete') {
+            schedule();
+        } else {
+            window.addEventListener('load', schedule, { once: true });
+        }
+        document.addEventListener('rundevo:secondary-scripts', schedule);
+        window.rundevoCheckIcons = check;
+    })();
+</script>
+@if(config('website_visit_logs.enabled', true) && !empty($websiteVisitLogDeferred))
     <script>
         window.__VISIT_LOG__ = {
-            id: {{ (int) $websiteVisitLogId }},
-            token: @json($websiteVisitLogToken ?? ''),
+            id: null,
+            token: null,
+            deferred: true,
             heartbeat: {{ (int) config('website_visit_logs.heartbeat_seconds', 15) }},
             endpoint: @json(route('website-visit-logs.beacon')),
-            csrf: @json(csrf_token())
+            bootstrap: @json($websiteVisitBootstrapEndpoint ?? route('website-visit-logs.bootstrap')),
+            csrf: null
         };
     </script>
     <script src="{{ $frontendJs('visit-tracker.js') }}" defer></script>

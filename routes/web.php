@@ -23,8 +23,25 @@ use Illuminate\Support\Facades\Schema;
 
 use Illuminate\Support\Facades\Artisan;
 
-Route::get('/sitemap.xml', 'SitemapController')->name('sitemap');
+Route::get('/sitemap.xml', 'SitemapController@index')->name('sitemap');
+Route::get('/sitemap-{locale}.xml', 'SitemapController@locale')
+    ->where('locale', 'en|ar')
+    ->name('sitemap.locale');
 Route::get('/robots.txt', 'SeoFilesController@robots')->name('robots');
+Route::get('/.well-known/assetlinks.json', function () {
+    $path = public_path('.well-known/assetlinks.json');
+
+    abort_unless(file_exists($path), 404);
+
+    return response()->file($path, ['Content-Type' => 'application/json']);
+})->name('assetlinks');
+Route::get('/.well-known/apple-app-site-association', function () {
+    $path = public_path('.well-known/apple-app-site-association');
+
+    abort_unless(file_exists($path), 404);
+
+    return response()->file($path, ['Content-Type' => 'application/json']);
+})->name('apple-app-site-association');
 Route::get('/clear', function () {
 //    Artisan::call('optimize:clear');
     Artisan::call('config:clear');
@@ -33,6 +50,36 @@ Route::get('/clear', function () {
     Artisan::call('view:clear');
 
     return 'cleared';
+});
+Route::get('/privacy-policy', function () {
+    $setting = \App\Models\Setting::where('settings_type', 'privacy')->where('app_type', 1)->firstOrFail();
+
+    return view('privacy-policy', compact('setting'));
+})->name('privacy-policy');
+Route::get('/update-privacy-policy', function () {
+    Artisan::call('migrate', [
+        '--path' => 'database/migrations/2026_10_31_000001_update_privacy_policy_settings_content.php',
+        '--force' => true,
+    ]);
+
+    return nl2br(Artisan::output());
+});
+Route::get('/update-doctor-degrees', function () {
+    Artisan::call('migrate', [
+        '--path' => 'database/migrations/2026_10_25_000001_update_doctor_degrees_fixed_titles.php',
+        '--force' => true,
+    ]);
+
+    return nl2br(Artisan::output());
+});
+Route::get('/allow-shared-blog-translation-slugs-per-locale', function () {
+    $exitCode = Artisan::call('migrate', [
+        '--path' => 'database/migrations/2026_11_09_000003_allow_shared_blog_translation_slugs_per_locale.php',
+        '--force' => true,
+    ]);
+
+    return response(Artisan::output(), $exitCode === 0 ? 200 : 500)
+        ->header('Content-Type', 'text/plain; charset=UTF-8');
 });
 
 Route::get('/pusher', function () {
@@ -138,6 +185,14 @@ Route::group(['namespace' => 'Frontend', 'prefix' => 'ar', 'middleware' => ['set
 Route::post('website-visit-logs/beacon', 'Frontend\WebsiteVisitLogBeaconController@store')
     ->middleware(['setlocale', 'throttle:60,1'])
     ->name('website-visit-logs.beacon');
+
+Route::post('website-visit-logs/bootstrap', 'Frontend\WebsiteVisitLogBootstrapController@store')
+    ->middleware(['setlocale', 'throttle:60,1'])
+    ->name('website-visit-logs.bootstrap');
+
+Route::get('csrf-token', 'Frontend\CsrfTokenController')
+    ->middleware(['setlocale', 'throttle:60,1'])
+    ->name('frontend.csrf');
 
 // Legacy language switch route (rewrites current path to /ar/... or unprefixed)
 Route::get('language/{lang}', function (string $lang) {
@@ -363,6 +418,16 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         ]);
     })->name('maintenance.clinic-schema-debug');
 
+    Route::get('maintenance/seed-cms-listing-pages', function () {
+        $exitCode = Artisan::call('db:seed', [
+            '--class' => \Database\Seeders\CmsListingPagesSeeder::class,
+            '--force' => true,
+        ]);
+
+        return response(Artisan::output(), $exitCode === 0 ? 200 : 500)
+            ->header('Content-Type', 'text/plain; charset=UTF-8');
+    })->name('maintenance.seed-cms-listing-pages');
+
     Route::get('maintenance/seed-doctor-ratings', function () {
         $now = now();
         $userId = DB::table('users')->value('id');
@@ -497,6 +562,8 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         Route::put('pages/{id}/builder', 'CmsPageBuilderController@update')->name('pages.builder.update');
         Route::get('pages/{id}', 'CmsPageController@show')->name('pages.show');
         Route::get('pages/{id}/edit', 'CmsPageController@edit')->name('pages.edit');
+        Route::get('pages/{id}/seo', 'CmsPageController@seoEdit')->name('pages.seo.edit');
+        Route::post('pages/{id}/seo', 'CmsPageController@seoUpdate')->name('pages.seo.update');
         Route::put('pages/{id}', 'CmsPageController@update')->name('pages.update');
         Route::delete('pages/{page}', 'CmsPageController@destroy')->name('pages.destroy');
         Route::post('pages/{page}/toggle-status', 'CmsPageController@toggleStatus')->name('pages.toggleStatus');
@@ -550,6 +617,14 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     Route::put('website-links/{id}', 'WebsiteLinkController@update')->name('website-links.update');
     Route::delete('website-links/{id}', 'WebsiteLinkController@destroy')->name('website-links.destroy');
     Route::post('website-links/{id}/toggle-status', 'WebsiteLinkController@toggleStatus')->name('website-links.toggle-status');
+
+    Route::get('sitemap-links', 'SitemapLinkController@index')->name('sitemap-links.index');
+    Route::get('sitemap-links/create', 'SitemapLinkController@create')->name('sitemap-links.create');
+    Route::post('sitemap-links', 'SitemapLinkController@store')->name('sitemap-links.store');
+    Route::get('sitemap-links/{id}/edit', 'SitemapLinkController@edit')->name('sitemap-links.edit');
+    Route::put('sitemap-links/{id}', 'SitemapLinkController@update')->name('sitemap-links.update');
+    Route::delete('sitemap-links/{id}', 'SitemapLinkController@destroy')->name('sitemap-links.destroy');
+    Route::post('sitemap-links/{id}/toggle-status', 'SitemapLinkController@toggleStatus')->name('sitemap-links.toggle-status');
 
     Route::get('website-visit-logs', 'WebsiteVisitLogController@index')->name('website-visit-logs.index');
     Route::get('website-visit-logs/data', 'WebsiteVisitLogController@data')->name('website-visit-logs.data');
@@ -824,6 +899,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     //create offers
     Route::get('offers', 'OffersController@index')->name('offers');
+    Route::get('offer-requests', 'OfferRequestsController@index')->name('offer-requests');
     Route::post('add-offer', 'OffersController@add_offer')->name('add-offer');
     Route::post('edit-offer/{id}', 'OffersController@edit_offer')->name('edit-offer');
     Route::get('update-status-offer/{id}/{status}', 'OffersController@update_status_offer')->name('update-status-offer');
@@ -1135,6 +1211,19 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     Route::get('financial-reports', 'FinancialReportsController@index')->name('financial-reports.index');
 
+    Route::group(['namespace' => 'Clinic'], function () {
+        Route::get('clinic-deals', 'ClinicDealsController@index')->name('clinic-deals.index');
+        Route::get('clinic-deals/{id}', 'ClinicDealsController@show')->name('clinic-deals.show');
+        Route::get('clinic-deals-financial', 'ClinicDealsFinancialController@index')->name('clinic-deals-financial.index');
+
+        Route::get('manage-deals', 'ManageDealsController@index')->name('manage-deals.index');
+        Route::get('manage-deals/assign', 'ManageDealsController@assignForm')->name('manage-deals.assign');
+        Route::post('manage-deals/assign', 'ManageDealsController@assign')->name('manage-deals.assign.store');
+        Route::get('manage-deals/patients', 'ManageDealsController@searchPatients')->name('manage-deals.patients');
+        Route::get('manage-deals/{id}', 'ManageDealsController@show')->name('manage-deals.show');
+        Route::post('manage-deals/{id}/confirm', 'ManageDealsController@confirm')->name('manage-deals.confirm');
+    });
+
     Route::prefix('clinic-reports')->name('clinic-reports.')->group(function () {
         Route::get('appointments', 'ClinicReportsController@appointments')->name('appointments');
         Route::get('doctors', 'ClinicReportsController@doctors')->name('doctors');
@@ -1317,6 +1406,8 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         Route::get('main-specialties', 'SpecialtiesControllerController@index')->name('main-specialties');
         Route::post('add-mainSpecialty', 'SpecialtiesControllerController@add_specialty')->name('add-mainSpecialty');
         Route::post('update-MainSpecialty/{id}', 'SpecialtiesControllerController@update_specialty')->name('update-MainSpecialty');
+        Route::get('main-specialty-seo-form/{id}', 'SpecialtiesControllerController@specialty_seo_form')->name('main-specialty-seo-form');
+        Route::post('update-mainSpecialty-seo/{id}', 'SpecialtiesControllerController@update_specialty_seo')->name('update-mainSpecialty-seo');
         Route::get('update-status-main-specialty/{id}/{status}', 'SpecialtiesControllerController@update_status_specialty')->name('update-status-main-specialty');
         Route::delete('destroy-mainSpecialty/{id}', 'SpecialtiesControllerController@destroy_specialty')->name('destroy-mainSpecialty');
 
@@ -1356,6 +1447,30 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         Route::put('loyalty-point-rules/{id}', 'LoyaltyPointRulesController@update')->name('loyalty-point-rules.update');
         Route::get('loyalty-point-rules/{id}/status/{status}', 'LoyaltyPointRulesController@toggleStatus')->name('loyalty-point-rules.toggle');
         Route::delete('loyalty-point-rules/{id}', 'LoyaltyPointRulesController@destroy')->name('loyalty-point-rules.destroy');
+
+        Route::get('loyalty-coupons', 'LoyaltyCouponsController@index')->name('loyalty-coupons');
+        Route::get('loyalty-coupons/branches/{clinicId}', 'LoyaltyCouponsController@branches')->name('loyalty-coupons.branches');
+        Route::post('loyalty-coupons', 'LoyaltyCouponsController@store')->name('loyalty-coupons.store');
+        Route::put('loyalty-coupons/{id}', 'LoyaltyCouponsController@update')->name('loyalty-coupons.update');
+        Route::get('loyalty-coupons/{id}/status/{status}', 'LoyaltyCouponsController@toggleStatus')->name('loyalty-coupons.toggle');
+        Route::get('loyalty-coupons/{id}/patients', 'LoyaltyCouponsController@patients')->name('loyalty-coupons.patients');
+        Route::post('loyalty-coupons/{id}/notify-all', 'LoyaltyCouponsController@notifyAll')->name('loyalty-coupons.notify-all');
+        Route::post('loyalty-coupons/{id}/notify-test', 'LoyaltyCouponsController@notifyTest')->name('loyalty-coupons.notify-test');
+        Route::post('loyalty-coupons/{id}/notify/{userId}', 'LoyaltyCouponsController@notifyPatient')->name('loyalty-coupons.notify-patient');
+        Route::delete('loyalty-coupons/{id}', 'LoyaltyCouponsController@destroy')->name('loyalty-coupons.destroy');
+
+
+        Route::get('deals', 'DealsController@index')->name('deals.index');
+        Route::get('deals/create', 'DealsController@create')->name('deals.create');
+        Route::post('deals', 'DealsController@store')->name('deals.store');
+        Route::get('deals/specialties/{clinicId}', 'DealsController@specialties')->name('deals.specialties');
+        Route::get('deals/{id}/edit', 'DealsController@edit')->name('deals.edit');
+        Route::put('deals/{id}', 'DealsController@update')->name('deals.update');
+        Route::delete('deals/{id}', 'DealsController@destroy')->name('deals.destroy');
+        Route::get('deals/{id}/status/{status}', 'DealsController@toggleStatus')->name('deals.toggle');
+
+        Route::get('deals-financial', 'DealsFinancialController@index')->name('deals-financial.index');
+        Route::post('deals-financial/mark-settled', 'DealsFinancialController@markSettled')->name('deals-financial.mark-settled');
 
         Route::get('admin-supervisor', 'SuperVisorController@index')->name('admin-supervisor');
         Route::post('create-supervisor', 'SuperVisorController@create_supervisor')->name('create-supervisor');

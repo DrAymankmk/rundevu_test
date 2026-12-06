@@ -1165,4 +1165,6 @@ return [
     'enter_doctor_bio_ar' => 'Enter short bio Arabic',
     'enter_doctor_bio_en' => 'Enter short bio English',
 
+    'address_en' => 'Address With English',
+
 ];

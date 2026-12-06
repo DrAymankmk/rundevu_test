@@ -42,8 +42,11 @@ class SeoResolver
 
         return $this->withCommonMeta([
             'title' => $title,
+            // Only an explicitly saved SEO H1; breadcrumb falls back to $current when empty.
+            'h1' => filled($translation?->h1) ? (string) $translation->h1 : ($defaults['h1'] ?? null),
             'description' => strip_tags((string) $description),
             'keywords' => $translation?->meta_keywords ?? $defaults['keywords'] ?? '',
+            'module_description' => $translation?->module_description ?? ($defaults['module_description'] ?? ''),
             'robots' => $seo->robots ?? 'index,follow',
             'canonical' => $canonical,
             'lcp_image' => $defaults['lcp_image'] ?? $ogImage,
@@ -77,8 +80,10 @@ class SeoResolver
 
         $translation = $cmsPage?->translation($locale);
 
+        $fallbackPageTitle = $translation?->title ?? $fallbackTitle ?? config('app.name');
+
         return $this->resolve($cmsPage, $locale, [
-            'title' => $translation?->title ?? $fallbackTitle ?? config('app.name'),
+            'title' => $fallbackPageTitle,
             'description' => $translation?->meta_description,
             'keywords' => $translation?->meta_keywords,
             'canonical' => function_exists('frontend_route')
@@ -87,7 +92,7 @@ class SeoResolver
             'lcp_image' => $slug === 'home'
                 ? asset('frontend/assets/img/hero/hero_bg_1_1.jpg')
                 : (function_exists('frontend_breadcrumb_image')
-                    ? frontend_breadcrumb_image($slug)
+                    ? frontend_breadcrumb_image($slug === 'social-media' ? 'social' : $slug)
                     : asset('frontend/assets/img/bg/breadcumb-bg.jpg')),
         ]);
     }
@@ -102,8 +107,10 @@ class SeoResolver
 
         return $this->withCommonMeta([
             'title' => $title,
+            'h1' => $defaults['h1'] ?? null,
             'description' => $description,
             'keywords' => $defaults['keywords'] ?? '',
+            'module_description' => $defaults['module_description'] ?? '',
             'robots' => $defaults['robots'] ?? 'index,follow',
             'canonical' => $canonical,
             'lcp_image' => $defaults['lcp_image'] ?? $image,

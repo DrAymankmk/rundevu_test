@@ -1,0 +1,11 @@
+{
+  "applinks": {
+    "apps": [],
+    "details": [
+      {
+        "appID": "32TM7HDT8F.com.takaful.rendezvous",
+        "paths": ["/clinic/*"]
+      }
+    ]
+  }
+}

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\UserApp\Clinics;
 
 use App\Http\Requests\Request;
+use App\Models\Clinic;
 
 class ClinicRequest extends Request
 {
@@ -24,7 +25,26 @@ class ClinicRequest extends Request
     public function rules()
     {
         return [
-            'id' => ['nullable', 'exists:clinics,id'],
+            'id' => [
+                'nullable',
+                'string',
+                function ($attribute, $value, $fail) {
+                    $exists = Clinic::query()
+                        ->where(function ($query) use ($value) {
+                            $query->where('slug', $value)
+                                ->orWhere('slug_en', $value);
+
+                            if (ctype_digit((string) $value)) {
+                                $query->orWhere('id', (int) $value);
+                            }
+                        })
+                        ->exists();
+
+                    if (! $exists) {
+                        $fail(trans('validation.exists', ['attribute' => $attribute]));
+                    }
+                },
+            ],
         ];
     }
 

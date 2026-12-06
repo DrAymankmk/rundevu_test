@@ -11,7 +11,49 @@ class Notifications extends Model
 {
     use HasFactory;
 
-    public $fillable = ['admin_id','user_id','clinic_id','receiver_id','type','app_type','image','title_en', 'title_ar','message_en','message_ar','status'];
+    public const TYPE_RESERVATION_RATING = 3;
+
+    public $fillable = [
+        'admin_id',
+        'user_id',
+        'clinic_id',
+        'reservation_id',
+        'receiver_id',
+        'type',
+        'app_type',
+        'image',
+        'title_en',
+        'title_ar',
+        'message_en',
+        'message_ar',
+        'url',
+        'coupon_status',
+        'flag',
+        'status',
+    ];
+    public function reservationRatings()
+    {
+        return $this->hasMany(ReservationRate::class, 'reservation_id', 'reservation_id');
+    }
+
+    public function getIsRatedAttribute(): bool
+    {
+        if ((int) $this->type !== self::TYPE_RESERVATION_RATING || !$this->reservation_id) {
+            return false;
+        }
+
+        $userId = $this->user_id ?: $this->receiver_id;
+
+        if (!$userId) {
+            return false;
+        }
+
+        if ($this->relationLoaded('reservationRatings')) {
+            return $this->reservationRatings->contains('user_id', $userId);
+        }
+
+        return $this->reservationRatings()->where('user_id', $userId)->exists();
+    }
 
     protected static function booted()
     {
@@ -66,7 +108,7 @@ class Notifications extends Model
             return [];
         }
 
-        $userId = $this->user_id ?: ($type === 1 ? $this->receiver_id : null);
+        $userId = $this->user_id ?: (in_array($type, [1, self::TYPE_RESERVATION_RATING], true) ? $this->receiver_id : null);
 
         if ($userId) {
             return ['user-notify.' . $userId];
