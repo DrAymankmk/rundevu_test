@@ -107,7 +107,7 @@ class LoyaltyDashboardController extends Controller
         return redirect()->back();
     }
 
-    public function updateCouponStatus($id, $status)
+ public function updateCouponStatus($id, $status)
     {
         $this->ensureLoyaltyEnabled();
 

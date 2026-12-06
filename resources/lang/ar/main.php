@@ -6,7 +6,6 @@ return [
     'total_users' => 'اجمالى المستخدميين',
     'total_subscribed_users' => 'اجمالى اشتراكات المستخدميين',
     'total_doctors' => 'اجمالى الاطباء',
-    'Complaints Box' => 'صندوق الشكاوى',
     'complaints_box' => 'صندوق الشكاوى',
     'clinics_not_activated' => 'العيادات غير مفعلة',
     'clinic_rate' => 'تقييم العيادة',
@@ -61,8 +60,6 @@ return [
     'title_ar'=>'العنوان باللغة العربية',
     'content_en'=>'المحتوى باللغة الانجليزية',
     'content_ar'=>'المحتوى باللغة العربية',
-    'message_en'=>'الرسالة باللغة الإنجليزية',
-    'message_ar'=>'الرسالة باللغة العربية',
     'reports'=>'التقارير',
     'report_type'=>'اختر التقرير الذي تريد العمل به',
     'packages'=>'الباقات',
@@ -636,11 +633,5 @@ return [
     'menu_open' => 'فتح القائمة',
     'menu_close' => 'إغلاق القائمة',
     'skip_to_content' => 'تخطى إلى المحتوى',
-    'minimum_consultation_commission' => 'قيمة الحد الأدنى للكشف',
-    'trial_ends_at' => 'تاريخ انتهاء الفترة التجريبية',
-    'trial_clinics_expiring_soon' => 'العيادات التي اقترب انتهاء فترتها التجريبية',
-    'trial_end_date' => 'تاريخ انتهاء التجربة',
-    'no_trial_clinics_expiring_this_week' => 'لا توجد فترات تجريبية ستنتهي هذا الأسبوع',
-    'no_trial_clinics_expiring_this_month' => 'لا توجد فترات تجريبية ستنتهي هذا الشهر',
 
 ];

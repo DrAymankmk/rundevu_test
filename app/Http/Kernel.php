@@ -31,6 +31,7 @@ class Kernel extends HttpKernel
      */
     protected $middlewareGroups = [
         'web' => [
+            // Outermost so Cache-Control / Set-Cookie stripping runs after cookies are queued.
             \App\Http\Middleware\PublicPageCacheHeaders::class,
             \App\Http\Middleware\EncryptCookies::class,
             \Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse::class,
@@ -68,6 +69,5 @@ class Kernel extends HttpKernel
         'setlocale' => \App\Http\Middleware\SetLocale::class,
         'clinic.module' => \App\Http\Middleware\EnsureClinicModuleAccess::class,
         'log.website.visit' => \App\Http\Middleware\LogWebsiteVisit::class,
-
     ];
 }
