@@ -167,6 +167,8 @@ class DashboardController extends Controller
                     TOP RESERVATIONS (BY TOTAL PAID)
                 ========================== */
                 $data['top_reservations'] = Reservations::with('user')
+                    ->where('payment_status', 1)
+                    ->whereNotNull('user_id')
                     ->select(
                         'user_id',
                         DB::raw('SUM(price) as total_paid'),
@@ -203,6 +205,88 @@ class DashboardController extends Controller
                     ->whereBetween('trial_ends_at', [$now, $now->copy()->addMonth()])
                     ->orderBy('trial_ends_at')
                     ->get();
+
+                /* =========================
+                    EXTRA KPIs
+                ========================== */
+                $today = Carbon::today();
+                $monthStart = $today->copy()->startOfMonth();
+                $lastMonthStart = $monthStart->copy()->subMonth();
+                $lastMonthEnd = $monthStart->copy()->subDay();
+
+                $data['today_appointments'] = Reservations::whereDate('date', $today)->count();
+                $data['month_appointments'] = Reservations::whereBetween('date', [$monthStart->toDateString(), $today->toDateString()])->count();
+                $data['last_month_appointments'] = Reservations::whereBetween('date', [$lastMonthStart->toDateString(), $lastMonthEnd->toDateString()])->count();
+                $data['appointments_growth'] = $data['last_month_appointments'] > 0
+                    ? round((($data['month_appointments'] - $data['last_month_appointments']) / $data['last_month_appointments']) * 100, 1)
+                    : ($data['month_appointments'] > 0 ? 100 : 0);
+
+                // Revenue figures count paid reservations only (payment_status = 1)
+                $paidThisMonth = Reservations::where('payment_status', 1)
+                    ->whereBetween('date', [$monthStart->toDateString(), $today->toDateString()]);
+                $data['month_revenue'] = (float) (clone $paidThisMonth)->sum('price');
+                $data['month_commission'] = (float) (clone $paidThisMonth)->sum('platform_commission_amount');
+                $data['month_paid_count'] = (clone $paidThisMonth)->count();
+                $data['last_month_revenue'] = (float) Reservations::where('payment_status', 1)
+                    ->whereBetween('date', [$lastMonthStart->toDateString(), $lastMonthEnd->toDateString()])
+                    ->sum('price');
+                $data['revenue_growth'] = $data['last_month_revenue'] > 0
+                    ? round((($data['month_revenue'] - $data['last_month_revenue']) / $data['last_month_revenue']) * 100, 1)
+                    : ($data['month_revenue'] > 0 ? 100 : 0);
+                $data['total_revenue'] = (float) Reservations::where('payment_status', 1)->sum('price');
+                $data['total_commission'] = (float) Reservations::where('payment_status', 1)->sum('platform_commission_amount');
+
+                $data['new_users_month'] = User::where('created_at', '>=', $monthStart)->count();
+                $data['active_clinics'] = Clinic::where('app_type', 1)->where('status', 1)->count();
+                $data['inactive_clinics_count'] = Clinic::where('app_type', 1)->where('status', 0)->count();
+                $data['active_subscriptions'] = SubscriptionsPackageUser::whereDate('expired_date', '>=', $today)->count();
+                $data['avg_rating'] = round((float) ClinicRating::avg('rate_value'), 1);
+                $data['ratings_count'] = ClinicRating::count();
+                $data['complaints_count'] = ComplaintBox::count();
+                $data['complaints_unreplied'] = ComplaintBox::whereNull('reply')->count();
+                $data['unread_messages'] = \App\Models\ContactUs::unread()->count();
+                $data['demo_requests_month'] = \App\Models\DemoRequest::where('created_at', '>=', $monthStart)->count();
+
+                /* =========================
+                    CHARTS: LAST 30 DAYS
+                ========================== */
+                $from = $today->copy()->subDays(29);
+                $reservationsPerDay = Reservations::whereBetween('date', [$from->toDateString(), $today->toDateString()])
+                    ->select(DB::raw('DATE(date) as day'), DB::raw('COUNT(*) as total'), DB::raw('COALESCE(SUM(CASE WHEN payment_status = 1 THEN price ELSE 0 END),0) as revenue'))
+                    ->groupBy(DB::raw('DATE(date)'))
+                    ->get()
+                    ->keyBy('day');
+                $usersPerDay = User::where('created_at', '>=', $from)
+                    ->select(DB::raw('DATE(created_at) as day'), DB::raw('COUNT(*) as total'))
+                    ->groupBy(DB::raw('DATE(created_at)'))
+                    ->pluck('total', 'day');
+
+                $data['chart_days'] = [];
+                $data['chart_reservations'] = [];
+                $data['chart_revenue'] = [];
+                $data['chart_users'] = [];
+                for ($d = $from->copy(); $d->lte($today); $d->addDay()) {
+                    $key = $d->toDateString();
+                    $data['chart_days'][] = $d->format('d/m');
+                    $data['chart_reservations'][] = (int) ($reservationsPerDay[$key]->total ?? 0);
+                    $data['chart_revenue'][] = round((float) ($reservationsPerDay[$key]->revenue ?? 0), 2);
+                    $data['chart_users'][] = (int) ($usersPerDay[$key] ?? 0);
+                }
+
+                /* =========================
+                    TOP CLINICS (BY RESERVATIONS)
+                ========================== */
+                $topClinicIds = Reservations::whereNotNull('clinic_id')
+                    ->select('clinic_id', DB::raw('COUNT(*) as total'), DB::raw('COALESCE(SUM(CASE WHEN payment_status = 1 THEN price ELSE 0 END),0) as revenue'))
+                    ->groupBy('clinic_id')
+                    ->orderByDesc('total')
+                    ->take(5)
+                    ->get();
+                $clinicsById = Clinic::whereIn('id', $topClinicIds->pluck('clinic_id'))->get()->keyBy('id');
+                $data['top_clinics'] = $topClinicIds->map(function ($row) use ($clinicsById) {
+                    $row->clinic = $clinicsById[$row->clinic_id] ?? null;
+                    return $row;
+                })->filter(fn ($row) => $row->clinic);
 
                 return view('home.main_dashboard', compact('data'));
             }  else {
