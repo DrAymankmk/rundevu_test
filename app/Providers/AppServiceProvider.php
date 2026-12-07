@@ -52,14 +52,28 @@ class AppServiceProvider extends ServiceProvider
             return clinic_has_module($module);
         });
 
+        // Refresh sidebar badges as soon as a message / complaint changes.
+        $forgetSidebarCounts = fn () => \Illuminate\Support\Facades\Cache::forget('sidebar_badge_counts');
+        foreach ([ContactUs::class, \App\Models\ComplaintBox::class] as $badgeModel) {
+            $badgeModel::saved($forgetSidebarCounts);
+            $badgeModel::deleted($forgetSidebarCounts);
+        }
+
         View::composer('layout_new.partials.sidebar', function ($view) {
-            $unreadContactUsCount = 0;
+            // Badge counts are cached briefly so the sidebar doesn't hit the DB on every page load.
+            $counts = \Illuminate\Support\Facades\Cache::remember('sidebar_badge_counts', 60, function () {
+                $counts = ['contact' => 0, 'complaints' => 0];
+                try {
+                    $counts['contact'] = ContactUs::query()->unread()->count();
+                    $counts['complaints'] = \App\Models\ComplaintBox::query()->whereNull('reply')->count();
+                } catch (\Throwable $e) {
+                    // table missing (fresh install / migrations pending) – keep zero badges
+                }
+                return $counts;
+            });
 
-            if (Schema::hasTable('contact_us')) {
-                $unreadContactUsCount = ContactUs::query()->unread()->count();
-            }
-
-            $view->with('unreadContactUsCount', $unreadContactUsCount);
+            $view->with('unreadContactUsCount', $counts['contact']);
+            $view->with('unrepliedComplaintsCount', $counts['complaints']);
         });
 
         View::composer('frontend.layout.app', function ($view) {

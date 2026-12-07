@@ -64,8 +64,8 @@
 
 			<!-- Search for Mobile -->
 			<div class="header-item d-flex d-lg-none me-2">
-				<button class="topbar-link btn btn-icon" data-bs-toggle="modal"
-					data-bs-target="#searchModal" type="button">
+				<button class="topbar-link btn btn-icon" type="button"
+					onclick="document.getElementById('mobile_btn') && document.getElementById('mobile_btn').click(); setTimeout(function(){ var s = document.getElementById('sbSearch'); if (s) s.focus(); }, 250);">
 					<i class="ti ti-search fs-16"></i>
 				</button>
 			</div>
