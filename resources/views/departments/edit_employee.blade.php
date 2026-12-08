@@ -131,6 +131,15 @@
                                   method="POST" enctype="multipart/form-data">
                                 {{ method_field('POST') }}
                                 {{ csrf_field() }}
+                                @if($errors->any())
+                                    <div class="alert alert-danger" role="alert">
+                                        <ul class="mb-0">
+                                            @foreach($errors->all() as $error)
+                                                <li>{{ $error }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endif
                                 <div class="modal-body employee-form-grid">
                                     <div class="form-row">
                                         <div class="col-md-6 mb-3">

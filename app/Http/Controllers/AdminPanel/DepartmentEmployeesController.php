@@ -15,6 +15,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class DepartmentEmployeesController extends Controller
 {
@@ -147,6 +148,11 @@ class DepartmentEmployeesController extends Controller
     {
         $data = $request->all();
         $add_employee = Clinic::where('id', $id)->firstOrFail();
+
+        $request->validate([
+            'phone' => ['sometimes', 'required', 'string', Rule::unique('clinics', 'phone')->ignore($add_employee->id)],
+            'email' => ['sometimes', 'nullable', 'email', Rule::unique('clinics', 'email')->ignore($add_employee->id)],
+        ]);
 
         if ($request->filled('password')) {
             $data['password'] = Hash::make($request->password);
