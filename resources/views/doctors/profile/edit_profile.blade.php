@@ -57,6 +57,15 @@
                 method="POST" enctype="multipart/form-data">
                 {{ method_field('POST') }}
                 {{ csrf_field() }}
+                @if($errors->any())
+                    <div class="alert alert-danger" role="alert">
+                        <ul class="mb-0">
+                            @foreach($errors->all() as $error)
+                                <li>{{ $error }}</li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <div class="card-box">
                     <h3 class="card-title">@lang('admin.basic_info')</h3>
                     <div class="row">
@@ -83,7 +92,7 @@
                                         <div class="form-group local-forms">
                                             <label class="focus-label">@lang('admin.phone')</label>
                                             <input type="tel" class="form-control floating" name="phone"
-                                                   value="{{$data['clinic']->phone}}">
+                                                   value="{{ old('phone', $data['clinic']->phone) }}">
                                         </div>
                                     </div>
 

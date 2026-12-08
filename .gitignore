@@ -15,3 +15,5 @@ yarn-error.log
 /.vscode
 /app/Http/Controllers/API/
 /docs
+/artifacts/rating-notification-comparison/new/app/Http/Controllers/API/
+/artifacts/rating-notification-comparison.zip

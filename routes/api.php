@@ -103,6 +103,13 @@ Route::group(['namespace' => 'API'], function () {
             Route::post('share', 'LoyaltyController@share');
         });
         Route::get('waitingList', 'WaitingListController@waitingList');
+        Route::get('offers', 'OffersController@index');
+        Route::post('offers/{id}/request', 'OfferRequestsController@store')->whereNumber('id')->middleware('throttle:10,1');
+        Route::get('deals', 'DealsController@index');
+        Route::post('deals/{id}/book', 'DealsController@book')->whereNumber('id');
+        Route::get('my-deals', 'DealsController@mine');
+        Route::get('deals/{id}/checkout', 'DealsController@checkout')->whereNumber('id');
+        Route::get('deals/{id}', 'DealsController@show')->whereNumber('id');
         Route::get('emergency-hospitals', 'EmergencyHospitalController@index');
         //packages
         Route::group(['prefix' => 'packages'], function () {
