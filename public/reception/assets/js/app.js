@@ -190,20 +190,21 @@ $(document).ready(function($) {
 
     // Left Sidebar Scroll
     if($slimScrolls.length > 0) {
-        localStorage.getItem('lang') === 'en' ? $slimScrolls.slimScroll({
+        var isRtlSidebar = (document.documentElement.getAttribute('dir') === 'rtl')
+            || (document.body && document.body.getAttribute('dir') === 'rtl')
+            || ((localStorage.getItem('lang') || '').toLowerCase() === 'ar')
+            || ((document.documentElement.lang || '').toLowerCase().indexOf('ar') === 0);
+        $slimScrolls.slimScroll({
             height: 'auto',
             width: '100%',
-            position: 'right',
-            size: '7px',
-            color: '#ccc',
-            wheelStep: 10,
-            touchScrollStep: 100
-        }) : $slimScrolls.slimScroll({
-            height: 'auto',
-            width: '100%',
-            position: 'left',
-            size: '7px',
-            color: '#ccc',
+            position: isRtlSidebar ? 'left' : 'right',
+            size: '8px',
+            color: '#2E37A4',
+            opacity: 0.55,
+            alwaysVisible: true,
+            railVisible: true,
+            railColor: '#2E37A4',
+            railOpacity: 0.12,
             wheelStep: 10,
             touchScrollStep: 100
         });
@@ -411,23 +412,9 @@ $(document).ready(function($) {
     // 	});
     // }
 
-    // Small Sidebar In Large Screen
-    // if ($(document).width() <= 1600 && $(document).width() >= 992) {
-    // 	$('body').addClass('mini-sidebar');
-    // 	$('div.page-wrapper').addClass('minimize-content')
-    // 	$('.subdrop + ul').slideUp();
-    // }
-    window.addEventListener('resize', function(event) {
-        if(screen.width <= 1600 && this.screen.width >= 992) {
-            $('body').addClass('mini-sidebar');
-            $('div.page-wrapper').addClass('minimize-content')
-            $('.subdrop + ul').slideUp();
-        } else {
-            $('body').removeClass('mini-sidebar');
-            $('div.page-wrapper').removeClass('minimize-content')
-            $('.subdrop + ul').slideDown();
-        }
-    }, true);
+    // Keep full desktop sidebar width (do not auto-collapse to mini-sidebar)
+    $('body').removeClass('mini-sidebar expand-menu');
+    $('div.page-wrapper').removeClass('minimize-content');
 
     if ($('[data-feather]').length > 0) {
         feather.replace();

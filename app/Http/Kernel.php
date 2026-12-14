@@ -69,5 +69,11 @@ class Kernel extends HttpKernel
         'setlocale' => \App\Http\Middleware\SetLocale::class,
         'clinic.module' => \App\Http\Middleware\EnsureClinicModuleAccess::class,
         'log.website.visit' => \App\Http\Middleware\LogWebsiteVisit::class,
+        'account.active' => \App\Http\Middleware\EnsureActiveAccount::class,
+        'dashboard' => \App\Http\Middleware\EnsureDashboardAccess::class,
+        'permission' => \App\Http\Middleware\EnsurePermission::class,
+        'role' => \Spatie\Permission\Middleware\RoleMiddleware::class,
+        'role_or_permission' => \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,
+        'log.activity' => \App\Http\Middleware\LogAdminActivity::class,
     ];
 }

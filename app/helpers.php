@@ -1,7 +1,31 @@
 <?php
 
+use App\Services\Activity\ActivityLogger;
 use App\Services\ClinicModuleService;
 use Illuminate\Support\Facades\Route;
+
+if (! function_exists('activity_log')) {
+    /**
+     * Persist an activity log row (never throws to callers).
+     */
+    function activity_log(
+        string $action,
+        string $module,
+        ?string $description = null,
+        $subject = null,
+        array $properties = [],
+        ?int $orgId = null
+    ) {
+        return app(ActivityLogger::class)->log(
+            $action,
+            $module,
+            $description,
+            $subject,
+            $properties,
+            $orgId
+        );
+    }
+}
 
 if (! function_exists('admin_language_switch_url')) {
     function admin_language_switch_url(string $lang): string

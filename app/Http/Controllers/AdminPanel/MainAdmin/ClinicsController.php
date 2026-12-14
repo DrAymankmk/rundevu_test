@@ -8,10 +8,13 @@ use App\Models\City;
 use App\Models\Clinic;
 use App\Models\CmsLanguage;
 use App\Models\ClinicContract;
+use App\Models\ClinicOffer;
 use App\Models\ClinicRating;
 use App\Models\ClinicSpecialist;
+use App\Models\ComplaintBox;
 use App\Models\InsuranceClasses;
 use App\Models\Package;
+use App\Models\Reservations;
 use App\Models\Specialty;
 use App\Models\SubscriptionsPackageClinic;
 use App\Services\Seo\SeoSyncService;
@@ -68,13 +71,37 @@ class ClinicsController extends Controller
             'contract',
             'seoMeta.translations',
         ])
-            ->withCount(['clinic_points', 'posts'])
+            ->withCount(['clinic_points', 'posts', 'doctors', 'branches', 'receptions', 'complaints'])
             ->whereId($clinic_id)
-            ->first();
-        $app_types = AppType::whereIn('id', [2,3])->get();
-        $data['rating'] = ClinicRating::where('clinic_id', $clinic_id)->where('comment', '!=', null)->avg('rate_value');
+            ->firstOrFail();
+
+        $app_types = AppType::whereIn('id', [2, 3])->get();
+
+        $ratingsQuery = ClinicRating::where('clinic_id', $clinic_id);
+        $data['rating'] = (clone $ratingsQuery)->whereNotNull('comment')->where('comment', '!=', '')->avg('rate_value');
+        $data['ratings_count'] = (clone $ratingsQuery)->count();
+
+        $reservationsBase = Reservations::where('clinic_id', $clinic_id);
+        $stats = [
+            'doctors' => $clinic->doctors_count,
+            'receptionists' => $clinic->receptions_count,
+            'branches' => $clinic->branches_count,
+            'specialties' => ClinicSpecialist::where('clinic_id', $clinic_id)->where('type', 1)->count(),
+            'offers' => ClinicOffer::where('clinic_id', $clinic_id)->count(),
+            'appointments' => (clone $reservationsBase)->count(),
+            'today_appointments' => (clone $reservationsBase)->whereDate('date', Carbon::today())->count(),
+            'completed_appointments' => (clone $reservationsBase)->where('status_id', 6)->count(),
+            'patients' => (clone $reservationsBase)->whereNotNull('user_id')->distinct('user_id')->count('user_id'),
+            'complaints' => $clinic->complaints_count,
+            'points' => $clinic->clinic_points_count,
+            'posts' => $clinic->posts_count,
+            'avg_rating' => round((float) ($data['rating'] ?? 0), 1),
+            'ratings_count' => $data['ratings_count'],
+        ];
+
         $languages = CmsLanguage::active()->ordered()->get();
-        return view('main_admin.clinics.details', compact('clinic','data','app_types', 'languages'));
+
+        return view('main_admin.clinics.details', compact('clinic', 'data', 'app_types', 'languages', 'stats'));
     }
 
     // doctor details

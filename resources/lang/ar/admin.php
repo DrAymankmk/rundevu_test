@@ -12,6 +12,8 @@ return [
     'complaints_box' => 'صندوق الشكاوى',
     'patient_messages' => 'رسائل المرضى',
     'patient_message' => 'رسالة',
+    'patient_messages_empty' => 'عند إرسال المرضى رسالة من التطبيق ستظهر هنا لمراجعتها والرد عليها.',
+    'complaints_box_empty' => 'لا توجد شكاوى بعد. ستظهر الشكاوى الجديدة هنا عند إرسالها من المرضى.',
     'add_posts' => 'اضافة اعلان',
     'attendance_register' => 'تسجيل حضور',
     'Manage facility data' => 'الملف الشخصى للعيادة',
@@ -255,7 +257,7 @@ return [
     'From' => 'من',
     'To' => 'إلى',
     'Search' => 'بحث',
-    'title' => 'عنوان الأشعار',
+    'title' => 'العنوان',
     'reason_permission' => 'سبب الإذن',
     'dob' => 'تاريخ الميلاد',
     'question' => 'السؤال',
@@ -1230,7 +1232,16 @@ return [
     'enter_doctor_bio_en' => 'ادخل نبذة مختصرة إنجليزي',
     'address_en' => 'العنوان بالانجليزية',
 
+    'Permissions updated successfully' => 'تم تحديث الصلاحيات بنجاح',
 
-
+    'notification_type' => 'نوع الإشعار',
+    'notification_type_all' => 'كل الأنواع',
+    'notification_type_message' => 'الرسائل',
+    'notification_type_booking_confirmed' => 'حجوزات مؤكدة',
+    'notification_type_booking_pending' => 'حجوزات تحتاج تأكيد',
+    'notification_type_booking_unscheduled' => 'طلبات حجز غير مجدولة',
+    'notification_type_complaint' => 'الشكاوى',
+    'notification_type_general' => 'عام',
+    'select_notification_type' => 'اختر النوع',
 
 ];

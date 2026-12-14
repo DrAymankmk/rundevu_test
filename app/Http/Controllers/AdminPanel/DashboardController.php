@@ -5,6 +5,7 @@ namespace App\Http\Controllers\AdminPanel;
 use App\Http\Controllers\Controller;
 use App\Services\ClinicModuleService;
 use App\Models\AppType;
+use App\Support\AppType as AppTypeId;
 use App\Models\Clinic;
 use App\Models\ClinicPoint;
 use App\Models\ClinicRating;
@@ -27,9 +28,12 @@ class DashboardController extends Controller
 {
     function Dashboard(Request $request)
     {
-        if (auth()->user()->app_type == 2 || auth()->user()->app_type == 6) {
+        $appType = (int) auth()->user()->app_type;
+
+        // Reception
+        if ($appType === AppTypeId::RECEPTION) {
             $auth_app = Auth::user()->id;
-            if (auth()->user()->app_type == 2 ) {
+            if (true) {
                 $data['receptions'] = Clinic::where('parent_id', auth()->user()->parent_id)->where('app_type', 2)->pluck('id');
                 $data['doctors'] = Clinic::where('parent_id', auth()->user()->parent_id)->where('app_type', 3)->get();
                 $reception_ids = Clinic::where('parent_id', auth()->user()->parent_id)->where('app_type', 2)->pluck('id');
@@ -77,8 +81,13 @@ class DashboardController extends Controller
                 $data['reservations'] = $query->latest()->get();
 
                 return view('home.reception', compact('data'));
+            }
+        }
 
-            } elseif (auth()->user()->app_type == 6) {
+        // Platform admin
+        if ($appType === AppTypeId::PLATFORM_ADMIN) {
+            $auth_app = Auth::user()->id;
+            if (true) {
                 $data = [];
 
                 /* =========================
@@ -289,10 +298,16 @@ class DashboardController extends Controller
                 })->filter(fn ($row) => $row->clinic);
 
                 return view('home.main_dashboard', compact('data'));
-            }  else {
-                $data['lang'] = app()->getLocale() ?? 'en';
-                $data['points'] = ClinicPoint::where('clinic_id', $auth_app)->sum('point');
-                if (auth()->user()->app_type == 5) {
+            }
+        }
+
+        // Pharmacy
+        if ($appType === AppTypeId::PHARMACY) {
+            $auth_app = Auth::user()->parent_id ?: Auth::user()->id;
+            $data = [];
+            $data['lang'] = app()->getLocale() ?? 'en';
+            $data['points'] = ClinicPoint::where('clinic_id', $auth_app)->sum('point');
+            if (true) {
                     $blade = 'pharmacy';
                     $reservation_ids = Reservations::where('clinic_id', auth()->user()->parent_id)->pluck('id');
                     $data['diagnosis_display'] = ReservationDrug::whereIn('reservation_id', $reservation_ids)->where('created_at', '>', Carbon::now()->subDays(2))->get();
@@ -300,11 +315,20 @@ class DashboardController extends Controller
                     $data['medicines_dispensed_count'] = ReservationDrug::whereIn('reservation_id', $reservation_ids)->where('status', 1)->count();
                     $data['medicines_dispensed'] = ReservationDrug::whereIn('reservation_id', $reservation_ids)->where('created_at', '>', Carbon::now()->subDays(2))->where('status', 1)->get();
                     $data['treatment_requests'] = ReservationDrug::whereIn('reservation_id', $reservation_ids)->where('created_at', '>', Carbon::now()->subDays(7))->select('id', DB::raw('count(*) as count'), DB::raw('DATE(created_at) AS date'))->groupBy(DB::raw('DATE(created_at)'))->get();
-                } else {
+                return view('home.pharmacy', compact('data'));
+            }
+        }
 
-                    $clinic_doctor_ids = Clinic::where(['app_type' => 3, 'status' => 1])->pluck('id');
+        // Lab / Rays / legacy Labs
+        if (in_array($appType, AppTypeId::labTypes(), true)) {
+            $auth_app = Auth::user()->parent_id ?: Auth::user()->id;
+            $data = [];
+            $data['lang'] = app()->getLocale() ?? 'en';
+            $data['points'] = ClinicPoint::where('clinic_id', $auth_app)->sum('point');
+            if (true) {
+                    $clinic_doctor_ids = Clinic::where(['app_type' => AppTypeId::DOCTOR, 'status' => 1, 'parent_id' => $auth_app])->pluck('id');
                     $blade = 'lab';
-                    if (auth()->user()->app_type == 25) {
+                    if ($appType === AppTypeId::LAB || $appType === AppTypeId::LABS_LEGACY) {
                         $type = 1;
                     } else {
                         $type = 2;
@@ -336,17 +360,30 @@ class DashboardController extends Controller
                     $data['total_number_invoices_today'] = $patient_service->whereDate('created_at', Carbon::now()->format('Y-m-d'))->count();
                     $data['total_number_invoices_unfinished'] = $patient_service->where('status', 0)->count();
                     $data['total_number_invoices_finished'] = $patient_service->where('status', 1)->count();
-                }
             }
             return view('home.' . $blade, compact('data'));
-        } else {
-            $modules = app(ClinicModuleService::class);
-            if (in_array((int) auth()->user()->app_type, [1, 7, 11], true)
+        }
+
+        // Clinic org / branch / clinic admin / doctor / nursing / accounting / insurance / employee
+        $modules = app(ClinicModuleService::class);
+            if (in_array($appType, AppTypeId::clinicAdminTypes(), true)
                 && ! $modules->hasModule(auth()->user(), 'clinic_admin')) {
                 return redirect()->route($modules->loginRedirectRoute(auth()->user()));
             }
 
-            $auth_app = Auth::user()->app_type == 7 ? Auth::user()->id : Auth::user()->parent_id;
+            if ($appType === AppTypeId::ACCOUNTING) {
+                return view('home.financial_accounts', ['data' => []]);
+            }
+            if ($appType === AppTypeId::INSURANCE) {
+                return view('home.insurance', ['data' => []]);
+            }
+            if ($appType === AppTypeId::DOCTOR && view()->exists('home.doctor_dashboard')) {
+                $data = [];
+                $data['patients_waiting'] = Reservations::where(['doctor_id' => Auth::user()->id, 'date' => date('Y-m-d')])->orderBy('id', 'asc')->paginate(10);
+                return view('home.doctor_dashboard', compact('data'));
+            }
+
+            $auth_app = $appType === AppTypeId::BRANCH ? Auth::user()->id : Auth::user()->parent_id;
             $data['doctors'] = Clinic::where('parent_id', $auth_app)->where('app_type',1)->count();
             $data['receptionists'] = Clinic::where('parent_id', $auth_app)->where('app_type', 2)->count();
             $data['branches'] = Clinic::where('parent_id', $auth_app)->where('app_type', 7)->count();
@@ -377,9 +414,6 @@ class DashboardController extends Controller
             $data['complains_charts'] = ComplaintBox::where('clinic_id', $auth_app)->where('created_at', '>', Carbon::now()->subDays(7))->select('id', DB::raw('count(*) as count'), DB::raw('DATE(created_at) AS date'))->groupBy(DB::raw('DATE(created_at)'))->get();
             $data['reservations_charts'] = Reservations::where('clinic_id', $auth_app)->where('created_at', '>', Carbon::now()->subDays(7))->select('id', DB::raw('count(*) as count'), DB::raw('DATE(created_at) AS date'))->groupBy(DB::raw('DATE(created_at)'))->get();
 
-            return view('home.index', compact('data'));
-        }
-
-
+        return view('home.index', compact('data'));
     }
 }

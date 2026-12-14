@@ -214,7 +214,7 @@ Route::group(['namespace' => 'AdminPanel', 'prefix' => 'admin'], function () {
 });
 
 
-Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'namespace' => 'AdminPanel'], function () {
+Route::group(["middleware" => ["auth", "account.active", "setlocale", "log.activity"], 'prefix' => 'admin', 'namespace' => 'AdminPanel'], function () {
 
 
     Route::get('maintenance/add-clinic-slugs', function () {
@@ -551,15 +551,11 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
 
 // cms routes
-    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.'], function () {
+    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.', 'middleware' => ['permission:cms.pages.view|cms.view|cms.pages.manage']], function () {
         Route::get('pages', 'CmsPageController@index')->name('pages.index');
         Route::get('pages/data', 'CmsPageController@data')->name('pages.data');
         Route::get('pages/create', 'CmsPageController@create')->name('pages.create');
-        Route::get('pages/builder/create', 'CmsPageBuilderController@create')->name('pages.builder.create');
-        Route::post('pages/builder', 'CmsPageBuilderController@store')->name('pages.builder.store');
         Route::post('pages', 'CmsPageController@store')->name('pages.store');
-        Route::get('pages/{id}/builder', 'CmsPageBuilderController@edit')->name('pages.builder.edit');
-        Route::put('pages/{id}/builder', 'CmsPageBuilderController@update')->name('pages.builder.update');
         Route::get('pages/{id}', 'CmsPageController@show')->name('pages.show');
         Route::get('pages/{id}/edit', 'CmsPageController@edit')->name('pages.edit');
         Route::get('pages/{id}/seo', 'CmsPageController@seoEdit')->name('pages.seo.edit');
@@ -569,8 +565,15 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         Route::post('pages/{page}/toggle-status', 'CmsPageController@toggleStatus')->name('pages.toggleStatus');
     });
 
+    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.', 'middleware' => ['permission:cms.builder.manage']], function () {
+        Route::get('pages/builder/create', 'CmsPageBuilderController@create')->name('pages.builder.create');
+        Route::post('pages/builder', 'CmsPageBuilderController@store')->name('pages.builder.store');
+        Route::get('pages/{id}/builder', 'CmsPageBuilderController@edit')->name('pages.builder.edit');
+        Route::put('pages/{id}/builder', 'CmsPageBuilderController@update')->name('pages.builder.update');
+    });
+
 // cms sections
-    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.'], function () {
+    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.', 'middleware' => ['permission:cms.sections.manage']], function () {
         Route::get('sections', 'CmsSectionController@index')->name('sections.index');
         Route::get('sections/data', 'CmsSectionController@data')->name('sections.data');
         Route::get('sections/create', 'CmsSectionController@create')->name('sections.create');
@@ -582,7 +585,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
 
 // cms items
-    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.'], function () {
+    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.', 'middleware' => ['permission:cms.items.manage']], function () {
         Route::get('items', 'CmsItemController@index')->name('items.index');
         Route::get('items/data', 'CmsItemController@data')->name('items.data');
         Route::get('items/create', 'CmsItemController@create')->name('items.create');
@@ -593,7 +596,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     });
 
 // cms media
-    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.'], function () {
+    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.', 'middleware' => ['permission:cms.media.manage']], function () {
         Route::get('media', 'MediaController@index')->name('media.index');
         Route::get('media/data', 'MediaController@data')->name('media.data');
         Route::get('media/collections', 'MediaController@getCollections')->name('media.collections');
@@ -604,37 +607,46 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         Route::delete('media/{id}', 'MediaController@destroy')->name('media.destroy');
     });
 
-    Route::get('website-media', 'FrontendMediaController@index')->name('website-media.index');
-    Route::get('website-media/data', 'FrontendMediaController@data')->name('website-media.data');
-    Route::post('website-media/update', 'FrontendMediaController@update')->name('website-media.update');
-    Route::post('website-media/convert', 'FrontendMediaController@convert')->name('website-media.convert');
+    Route::middleware('permission:website_media.view')->group(function () {
+        Route::get('website-media', 'FrontendMediaController@index')->name('website-media.index');
+        Route::get('website-media/data', 'FrontendMediaController@data')->name('website-media.data');
+        Route::post('website-media/update', 'FrontendMediaController@update')->name('website-media.update');
+        Route::post('website-media/convert', 'FrontendMediaController@convert')->name('website-media.convert');
+    });
 
+    Route::middleware('permission:website_links.view')->group(function () {
+        Route::get('website-links', 'WebsiteLinkController@index')->name('website-links.index');
+        Route::get('website-links/create', 'WebsiteLinkController@create')->name('website-links.create');
+        Route::post('website-links', 'WebsiteLinkController@store')->name('website-links.store');
+        Route::get('website-links/{id}/edit', 'WebsiteLinkController@edit')->name('website-links.edit');
+        Route::put('website-links/{id}', 'WebsiteLinkController@update')->name('website-links.update');
+        Route::delete('website-links/{id}', 'WebsiteLinkController@destroy')->name('website-links.destroy');
+        Route::post('website-links/{id}/toggle-status', 'WebsiteLinkController@toggleStatus')->name('website-links.toggle-status');
+    });
 
-    Route::get('website-links', 'WebsiteLinkController@index')->name('website-links.index');
-    Route::get('website-links/create', 'WebsiteLinkController@create')->name('website-links.create');
-    Route::post('website-links', 'WebsiteLinkController@store')->name('website-links.store');
-    Route::get('website-links/{id}/edit', 'WebsiteLinkController@edit')->name('website-links.edit');
-    Route::put('website-links/{id}', 'WebsiteLinkController@update')->name('website-links.update');
-    Route::delete('website-links/{id}', 'WebsiteLinkController@destroy')->name('website-links.destroy');
-    Route::post('website-links/{id}/toggle-status', 'WebsiteLinkController@toggleStatus')->name('website-links.toggle-status');
+    Route::middleware('permission:sitemap_links.view')->group(function () {
+        Route::get('sitemap-links', 'SitemapLinkController@index')->name('sitemap-links.index');
+        Route::get('sitemap-links/create', 'SitemapLinkController@create')->name('sitemap-links.create');
+        Route::post('sitemap-links', 'SitemapLinkController@store')->name('sitemap-links.store');
+        Route::get('sitemap-links/{id}/edit', 'SitemapLinkController@edit')->name('sitemap-links.edit');
+        Route::put('sitemap-links/{id}', 'SitemapLinkController@update')->name('sitemap-links.update');
+        Route::delete('sitemap-links/{id}', 'SitemapLinkController@destroy')->name('sitemap-links.destroy');
+        Route::post('sitemap-links/{id}/toggle-status', 'SitemapLinkController@toggleStatus')->name('sitemap-links.toggle-status');
+    });
 
-    Route::get('sitemap-links', 'SitemapLinkController@index')->name('sitemap-links.index');
-    Route::get('sitemap-links/create', 'SitemapLinkController@create')->name('sitemap-links.create');
-    Route::post('sitemap-links', 'SitemapLinkController@store')->name('sitemap-links.store');
-    Route::get('sitemap-links/{id}/edit', 'SitemapLinkController@edit')->name('sitemap-links.edit');
-    Route::put('sitemap-links/{id}', 'SitemapLinkController@update')->name('sitemap-links.update');
-    Route::delete('sitemap-links/{id}', 'SitemapLinkController@destroy')->name('sitemap-links.destroy');
-    Route::post('sitemap-links/{id}/toggle-status', 'SitemapLinkController@toggleStatus')->name('sitemap-links.toggle-status');
-
-    Route::get('website-visit-logs', 'WebsiteVisitLogController@index')->name('website-visit-logs.index');
-    Route::get('website-visit-logs/data', 'WebsiteVisitLogController@data')->name('website-visit-logs.data');
-    Route::get('website-visit-logs/stats', 'WebsiteVisitLogController@stats')->name('website-visit-logs.stats');
-    Route::post('website-visit-logs/bulk-delete', 'WebsiteVisitLogController@bulkDestroy')->name('website-visit-logs.bulk-delete');
-    Route::get('website-visit-logs/{id}', 'WebsiteVisitLogController@show')->name('website-visit-logs.show');
-    Route::delete('website-visit-logs/{id}', 'WebsiteVisitLogController@destroy')->name('website-visit-logs.destroy');
+    Route::middleware('permission:website_visit_logs.view')->group(function () {
+        Route::get('website-visit-logs', 'WebsiteVisitLogController@index')->name('website-visit-logs.index');
+        Route::get('website-visit-logs/data', 'WebsiteVisitLogController@data')->name('website-visit-logs.data');
+        Route::get('website-visit-logs/stats', 'WebsiteVisitLogController@stats')->name('website-visit-logs.stats');
+        Route::get('website-visit-logs/{id}', 'WebsiteVisitLogController@show')->name('website-visit-logs.show');
+    });
+    Route::middleware('permission:website_visit_logs.delete')->group(function () {
+        Route::post('website-visit-logs/bulk-delete', 'WebsiteVisitLogController@bulkDestroy')->name('website-visit-logs.bulk-delete');
+        Route::delete('website-visit-logs/{id}', 'WebsiteVisitLogController@destroy')->name('website-visit-logs.destroy');
+    });
 
 // cms links
-    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.'], function () {
+    Route::group(['namespace' => 'CMS', 'prefix' => 'cms', 'as' => 'cms.', 'middleware' => ['permission:cms.links.manage']], function () {
         Route::get('links', 'CmsLinkController@index')->name('links.index');
         Route::get('links/data', 'CmsLinkController@data')->name('links.data');
         Route::get('links/create', 'CmsLinkController@create')->name('links.create');
@@ -648,26 +660,30 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     // blog module
     Route::group(['namespace' => 'Blog', 'prefix' => 'blog', 'as' => 'blog.'], function () {
-        Route::get('categories', 'BlogCategoryController@index')->name('categories.index');
-        Route::get('categories/data', 'BlogCategoryController@data')->name('categories.data');
-        Route::get('categories/create', 'BlogCategoryController@create')->name('categories.create');
-        Route::post('categories', 'BlogCategoryController@store')->name('categories.store');
-        Route::get('categories/{id}/edit', 'BlogCategoryController@edit')->name('categories.edit');
-        Route::put('categories/{id}', 'BlogCategoryController@update')->name('categories.update');
-        Route::delete('categories/{id}', 'BlogCategoryController@destroy')->name('categories.destroy');
-        Route::post('categories/{id}/toggle-status', 'BlogCategoryController@toggleStatus')->name('categories.toggleStatus');
+        Route::middleware('permission:blog_categories.view')->group(function () {
+            Route::get('categories', 'BlogCategoryController@index')->name('categories.index');
+            Route::get('categories/data', 'BlogCategoryController@data')->name('categories.data');
+            Route::get('categories/create', 'BlogCategoryController@create')->name('categories.create');
+            Route::post('categories', 'BlogCategoryController@store')->name('categories.store');
+            Route::get('categories/{id}/edit', 'BlogCategoryController@edit')->name('categories.edit');
+            Route::put('categories/{id}', 'BlogCategoryController@update')->name('categories.update');
+            Route::delete('categories/{id}', 'BlogCategoryController@destroy')->name('categories.destroy');
+            Route::post('categories/{id}/toggle-status', 'BlogCategoryController@toggleStatus')->name('categories.toggleStatus');
+        });
 
-        Route::get('posts', 'BlogPostController@index')->name('posts.index');
-        Route::get('posts/data', 'BlogPostController@data')->name('posts.data');
-        Route::get('posts/create', 'BlogPostController@create')->name('posts.create');
-        Route::post('posts', 'BlogPostController@store')->name('posts.store');
-        Route::get('posts/{id}/edit', 'BlogPostController@edit')->name('posts.edit');
-        Route::put('posts/{id}', 'BlogPostController@update')->name('posts.update');
-        Route::delete('posts/{id}', 'BlogPostController@destroy')->name('posts.destroy');
-        Route::post('posts/{id}/toggle-status', 'BlogPostController@toggleStatus')->name('posts.toggleStatus');
+        Route::middleware('permission:blogs.view')->group(function () {
+            Route::get('posts', 'BlogPostController@index')->name('posts.index');
+            Route::get('posts/data', 'BlogPostController@data')->name('posts.data');
+            Route::get('posts/create', 'BlogPostController@create')->name('posts.create');
+            Route::post('posts', 'BlogPostController@store')->name('posts.store');
+            Route::get('posts/{id}/edit', 'BlogPostController@edit')->name('posts.edit');
+            Route::put('posts/{id}', 'BlogPostController@update')->name('posts.update');
+            Route::delete('posts/{id}', 'BlogPostController@destroy')->name('posts.destroy');
+            Route::post('posts/{id}/toggle-status', 'BlogPostController@toggleStatus')->name('posts.toggleStatus');
+        });
     });
 
-    Route::group(['namespace' => 'Pharmacy', 'prefix' => 'pharmacy'], function () {
+    Route::group(['namespace' => 'Pharmacy', 'prefix' => 'pharmacy', 'middleware' => ['dashboard:pharmacy']], function () {
 
 
         Route::name('pharmacy.')->group(function () {
@@ -832,78 +848,92 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     });
 
-    Route::group(['namespace' => 'Reception'], function () {
+    Route::group(['namespace' => 'Reception', 'middleware' => ['dashboard:reception']], function () {
 
-        // reception
-        Route::get('add-patient', 'patientsController@add_patient')->name('add-patient');
-        Route::post('create-patient', 'patientsController@create_patient')->name('create-patient');
-        Route::get('getInsuranceClasses', 'patientsController@getInsuranceClasses')->name('getInsuranceClasses');
-        Route::get('getCities', 'patientsController@getCities')->name('getCities');
-        Route::get('getRegions', 'patientsController@getRegions')->name('getRegions');
-        Route::get('patients', 'patientsController@patients')->name('patients');
-        Route::get('edit-patient/{id}', 'patientsController@edit_patient')->name('edit-patient');
-        Route::get('services/{id}', 'patientsController@services')->name('services');
-        Route::post('confirm-service/{id}', 'patientsController@confirm_service')->name('confirm-service');
-        Route::post('transfer-service/{id}', 'patientsController@transfer_service')->name('transfer-service');
+        Route::middleware('permission:patients.view')->group(function () {
+            Route::get('add-patient', 'patientsController@add_patient')->name('add-patient')->middleware('permission:patients.create');
+            Route::post('create-patient', 'patientsController@create_patient')->name('create-patient')->middleware('permission:patients.create');
+            Route::get('getInsuranceClasses', 'patientsController@getInsuranceClasses')->name('getInsuranceClasses');
+            Route::get('getCities', 'patientsController@getCities')->name('getCities');
+            Route::get('getRegions', 'patientsController@getRegions')->name('getRegions');
+            Route::get('patients', 'patientsController@patients')->name('patients');
+            Route::get('edit-patient/{id}', 'patientsController@edit_patient')->name('edit-patient')->middleware('permission:patients.update');
+            Route::get('services/{id}', 'patientsController@services')->name('services');
+            Route::post('confirm-service/{id}', 'patientsController@confirm_service')->name('confirm-service');
+            Route::post('transfer-service/{id}', 'patientsController@transfer_service')->name('transfer-service');
+            Route::get('patients/search', 'patientsController@search')->name('patients.search');
+            Route::get('attachments/{patient_id?}', 'AttachmentsController@attachments')->name('attachments');
+            Route::post('add-attachment', 'AttachmentsController@add_attachment')->name('add-attachment');
+            Route::delete('destroy-attachment/{id}', 'AttachmentsController@destroy_attachment')->name('destroy-attachment');
+        });
 
-        Route::get('patients/search', 'patientsController@search')->name('patients.search');
+        Route::middleware('permission:appointments.view')->group(function () {
+            Route::get('appointments/{patient_id?}', 'AppointmentsController@appointments')->name('appointments');
+            Route::get('add-appointment', 'AppointmentsController@add_appointment')->name('add-appointment')->middleware('permission:appointments.create');
+            Route::get('getDoctorsFromSpecialists', 'AppointmentsController@getDoctorsFromSpecialists')->name('getDoctorsFromSpecialists');
+            Route::get('getQrCodeUser', 'AppointmentsController@getQrCodeUser')->name('getQrCodeUser');
+            Route::post('create-appointment', 'AppointmentsController@create_appointment')->name('create-appointment')->middleware('permission:appointments.create');
+            Route::delete('cancelReservation/{id}', 'AppointmentsController@cancel_reservation')->name('cancelReservation')->middleware('permission:appointments.cancel');
+            Route::delete('WaitingListReservation/{id}', 'AppointmentsController@waitingList_reservation')->name('WaitingListReservation');
+            Route::put('completeReservation/{id}', 'AppointmentsController@completeReservation')->name('complete.reservation')->middleware('permission:appointments.complete');
+        });
 
-        // attachments
-        Route::get('attachments/{patient_id?}', 'AttachmentsController@attachments')->name('attachments');
-        Route::post('add-attachment', 'AttachmentsController@add_attachment')->name('add-attachment');
-        Route::delete('destroy-attachment/{id}', 'AttachmentsController@destroy_attachment')->name('destroy-attachment');
-        Route::get('appointments/{patient_id?}', 'AppointmentsController@appointments')->name('appointments');
-        Route::get('add-appointment', 'AppointmentsController@add_appointment')->name('add-appointment');
-        Route::get('getDoctorsFromSpecialists', 'AppointmentsController@getDoctorsFromSpecialists')->name('getDoctorsFromSpecialists');
-        Route::get('getQrCodeUser', 'AppointmentsController@getQrCodeUser')->name('getQrCodeUser');
-        Route::post('create-appointment', 'AppointmentsController@create_appointment')->name('create-appointment');
-
-        Route::delete('cancelReservation/{id}', 'AppointmentsController@cancel_reservation')->name('cancelReservation');
-        Route::delete('WaitingListReservation/{id}', 'AppointmentsController@waitingList_reservation')->name('WaitingListReservation');
-
-        Route::put('completeReservation/{id}', 'AppointmentsController@completeReservation')->name('complete.reservation');
-
-// doctors requests
         Route::get('doctors-requests', 'DoctorsRequestsController@index')->name('doctors-requests');
         Route::get('/doctors-requests/filter', 'DoctorsRequestsController@doctor_request_filter')->name('doctors-requests.filter');
-        // cofirm doctor request
         Route::delete('confirmService/{id}/{type}', 'DoctorsRequestsController@confirm_service')->name('confirmService');
-        //create_invoice
-        Route::get('invoices/{patient_id?}', 'InvoicesController@invoices')->name('invoices');
-        Route::get('invoice-view/{invoice_id}', 'InvoicesController@invoice_view')->name('invoice-view');
-        Route::get('create-invoice', 'InvoicesController@create_invoice')->name('create-invoice');
-        Route::get('create-invoice-reservation/{reservation_id}', 'InvoicesController@create_invoice_reservation')->name('create-invoice-reservation');
-        Route::post('add-invoice', 'InvoicesController@add_invoice')->name('add-invoice');
-        Route::get('getServices', 'InvoicesController@getServices')->name('getServices');
-        Route::get('getServicesName', 'InvoicesController@getServicesName')->name('getServicesName');
 
-        Route::get('bonds/{patient_id?}', 'BondsController@bonds')->name('bonds');
-        Route::post('create-bond', 'BondsController@create_bond')->name('create-bond');
+        Route::middleware('permission:invoices.view')->group(function () {
+            Route::get('invoices/{patient_id?}', 'InvoicesController@invoices')->name('invoices');
+            Route::get('invoice-view/{invoice_id}', 'InvoicesController@invoice_view')->name('invoice-view');
+            Route::get('create-invoice', 'InvoicesController@create_invoice')->name('create-invoice')->middleware('permission:invoices.create');
+            Route::get('create-invoice-reservation/{reservation_id}', 'InvoicesController@create_invoice_reservation')->name('create-invoice-reservation')->middleware('permission:invoices.create');
+            Route::post('add-invoice', 'InvoicesController@add_invoice')->name('add-invoice')->middleware('permission:invoices.create');
+            Route::get('getServices', 'InvoicesController@getServices')->name('getServices');
+            Route::get('getServicesName', 'InvoicesController@getServicesName')->name('getServicesName');
+            Route::get('bonds/{patient_id?}', 'BondsController@bonds')->name('bonds');
+            Route::post('create-bond', 'BondsController@create_bond')->name('create-bond');
+        });
 
     });
 
 
-    Route::get('doctors-ratings', 'DoctorRatingController@index')->name('admin.doctors.ratings');
+    Route::middleware('permission:doctors_ratings.view')->group(function () {
+        Route::get('doctors-ratings', 'DoctorRatingController@index')->name('admin.doctors.ratings');
+    });
 
 
     Route::get('dashboard', 'DashboardController@Dashboard')->name('admin.dashboard');
     Route::get('logout', 'LoginController@logout')->name('admin.logout');
 
-    //create departments
-    Route::get('departments', 'DepartmentsController@index')->name('departments');
-    Route::post('add-department', 'DepartmentsController@add_department')->name('add-department');
-    Route::post('edit-department/{id}', 'DepartmentsController@edit_department')->name('edit-department');
-    Route::get('update-status-department/{id}/{status}', 'DepartmentsController@update_status_department')->name('update-status-department');
-    Route::delete('destroy-department/{id}', 'DepartmentsController@destroy_department')->name('destroy-department');
+    // Shared chat (reception + doctor)
+    Route::middleware('permission:chat.view')->namespace('Doctors')->group(function () {
+        Route::get('/load-chat', 'ChatController@loadChatMessages')->name('load-chat');
+        Route::post('sendMessage', 'ChatController@sendMessage')->name('sendMessage');
+        Route::get('/booking/{id}/chat', 'ChatController@bookingChat')->name('booking.chat');
+        Route::get('mark-as-read', 'ChatController@markAsRead')->name('markAsRead');
+        Route::get('chatList', 'ChatController@chatList')->name('chatList');
+        Route::get('/appointments/chat/{reservation_id}', 'ChatController@appointments_chat')->name('appointments.chat');
+    });
+
+    Route::middleware('permission:departments.view')->group(function () {
+        Route::get('departments', 'DepartmentsController@index')->name('departments');
+        Route::post('add-department', 'DepartmentsController@add_department')->name('add-department')->middleware('permission:departments.create|departments.update|departments.delete');
+        Route::post('edit-department/{id}', 'DepartmentsController@edit_department')->name('edit-department')->middleware('permission:departments.create|departments.update|departments.delete');
+        Route::get('update-status-department/{id}/{status}', 'DepartmentsController@update_status_department')->name('update-status-department')->middleware('permission:departments.create|departments.update|departments.delete');
+        Route::delete('destroy-department/{id}', 'DepartmentsController@destroy_department')->name('destroy-department')->middleware('permission:departments.create|departments.update|departments.delete');
+    });
 
 
-    //create offers
-    Route::get('offers', 'OffersController@index')->name('offers');
-    Route::get('offer-requests', 'OfferRequestsController@index')->name('offer-requests');
-    Route::post('add-offer', 'OffersController@add_offer')->name('add-offer');
-    Route::post('edit-offer/{id}', 'OffersController@edit_offer')->name('edit-offer');
-    Route::get('update-status-offer/{id}/{status}', 'OffersController@update_status_offer')->name('update-status-offer');
-    Route::delete('destroy-offer/{id}', 'OffersController@destroy_offer')->name('destroy-offer');
+    Route::middleware('permission:offers.view')->group(function () {
+        Route::get('offers', 'OffersController@index')->name('offers');
+        Route::post('add-offer', 'OffersController@add_offer')->name('add-offer')->middleware('permission:offers.create');
+        Route::post('edit-offer/{id}', 'OffersController@edit_offer')->name('edit-offer')->middleware('permission:offers.update');
+        Route::get('update-status-offer/{id}/{status}', 'OffersController@update_status_offer')->name('update-status-offer')->middleware('permission:offers.update');
+        Route::delete('destroy-offer/{id}', 'OffersController@destroy_offer')->name('destroy-offer')->middleware('permission:offers.delete');
+    });
+    Route::middleware('permission:offer_requests.view')->group(function () {
+        Route::get('offer-requests', 'OfferRequestsController@index')->name('offer-requests');
+    });
 
     //create posts
     Route::get('posts', 'PostsController@index')->name('posts');
@@ -944,20 +974,23 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     Route::post('/employee/shift/{shift}/move', 'EmployeeShiftsController@move')->name('employee.shift.move');
 
 
-    Route::get('specialties', 'SpecialtiesController@index')->name('specialties');
-    Route::post('add-specialty', 'SpecialtiesController@add_specialty')->name('add-specialty');
-    Route::post('update-specialty/{id}', 'SpecialtiesController@update_specialty')->name('update-specialty');
-    Route::get('update-status-specialty/{id}/{status}', 'SpecialtiesController@update_status_specialty')->name('update-status-specialty');
-    Route::delete('destroy-specialty/{id}', 'SpecialtiesController@destroy_specialty')->name('destroy-specialty');
-    Route::post('update-bulk-specialties', 'SpecialtiesController@updateBulkSpecialties')->name('update-bulk-specialties');
+    Route::middleware('permission:clinic_specialties.view')->group(function () {
+        Route::get('specialties', 'SpecialtiesController@index')->name('specialties');
+        Route::post('add-specialty', 'SpecialtiesController@add_specialty')->name('add-specialty')->middleware('permission:clinic_specialties.create|clinic_specialties.update|clinic_specialties.delete');
+        Route::post('update-specialty/{id}', 'SpecialtiesController@update_specialty')->name('update-specialty')->middleware('permission:clinic_specialties.create|clinic_specialties.update|clinic_specialties.delete');
+        Route::get('update-status-specialty/{id}/{status}', 'SpecialtiesController@update_status_specialty')->name('update-status-specialty')->middleware('permission:clinic_specialties.create|clinic_specialties.update|clinic_specialties.delete');
+        Route::delete('destroy-specialty/{id}', 'SpecialtiesController@destroy_specialty')->name('destroy-specialty')->middleware('permission:clinic_specialties.create|clinic_specialties.update|clinic_specialties.delete');
+        Route::post('update-bulk-specialties', 'SpecialtiesController@updateBulkSpecialties')->name('update-bulk-specialties')->middleware('permission:clinic_specialties.create|clinic_specialties.update|clinic_specialties.delete');
+    });
 
 
-    // create branch
-    Route::get('branches', 'BranchesController@index')->name('branches');
-    Route::post('add-branch', 'BranchesController@add_branch')->name('add-branch');
-    Route::post('edit-branch/{id}', 'BranchesController@edit_branch')->name('edit-branch');
-    Route::get('update-status-branch/{id}/{status}', 'BranchesController@update_status_branch')->name('update-status-branch');
-    Route::delete('destroy-branch/{id}', 'BranchesController@destroy_branch')->name('destroy-branch');
+    Route::middleware('permission:branches.view')->group(function () {
+        Route::get('branches', 'BranchesController@index')->name('branches');
+        Route::post('add-branch', 'BranchesController@add_branch')->name('add-branch')->middleware('permission:branches.create|branches.update|branches.delete');
+        Route::post('edit-branch/{id}', 'BranchesController@edit_branch')->name('edit-branch')->middleware('permission:branches.create|branches.update|branches.delete');
+        Route::get('update-status-branch/{id}/{status}', 'BranchesController@update_status_branch')->name('update-status-branch')->middleware('permission:branches.create|branches.update|branches.delete');
+        Route::delete('destroy-branch/{id}', 'BranchesController@destroy_branch')->name('destroy-branch')->middleware('permission:branches.create|branches.update|branches.delete');
+    });
 
 
     // change password
@@ -967,16 +1000,16 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     // points clinic
     Route::get('points', 'PointsController@index')->name('points');
 
-    Route::group(['prefix' => 'loyalty'], function () {
+    Route::middleware('permission:loyalty_program.view')->prefix('loyalty')->group(function () {
         Route::get('/', 'LoyaltyDashboardController@index')->name('loyalty.dashboard');
         Route::get('coupons', 'LoyaltyDashboardController@coupons')->name('loyalty.coupons');
-        Route::post('coupons', 'LoyaltyDashboardController@storeCoupon')->name('loyalty.coupons.store');
-        Route::put('coupons/{id}', 'LoyaltyDashboardController@updateCoupon')->name('loyalty.coupons.update');
-        Route::get('coupons/{id}/status/{status}', 'LoyaltyDashboardController@updateCouponStatus')->name('loyalty.coupons.status');
-        Route::delete('coupons/{id}', 'LoyaltyDashboardController@destroyCoupon')->name('loyalty.coupons.destroy');
+        Route::post('coupons', 'LoyaltyDashboardController@storeCoupon')->name('loyalty.coupons.store')->middleware('permission:loyalty_program.create|loyalty_program.update|loyalty_program.delete');
+        Route::put('coupons/{id}', 'LoyaltyDashboardController@updateCoupon')->name('loyalty.coupons.update')->middleware('permission:loyalty_program.create|loyalty_program.update|loyalty_program.delete');
+        Route::get('coupons/{id}/status/{status}', 'LoyaltyDashboardController@updateCouponStatus')->name('loyalty.coupons.status')->middleware('permission:loyalty_program.create|loyalty_program.update|loyalty_program.delete');
+        Route::delete('coupons/{id}', 'LoyaltyDashboardController@destroyCoupon')->name('loyalty.coupons.destroy')->middleware('permission:loyalty_program.create|loyalty_program.update|loyalty_program.delete');
         Route::get('redemptions', 'LoyaltyDashboardController@redemptions')->name('loyalty.redemptions');
-        Route::get('redemptions/{id}/send-otp', 'LoyaltyDashboardController@sendRedemptionOtp')->name('loyalty.redemptions.send-otp');
-        Route::post('redemptions/{id}/confirm', 'LoyaltyDashboardController@confirmRedemption')->name('loyalty.redemptions.confirm');
+        Route::get('redemptions/{id}/send-otp', 'LoyaltyDashboardController@sendRedemptionOtp')->name('loyalty.redemptions.send-otp')->middleware('permission:loyalty_program.create|loyalty_program.update|loyalty_program.delete');
+        Route::post('redemptions/{id}/confirm', 'LoyaltyDashboardController@confirmRedemption')->name('loyalty.redemptions.confirm')->middleware('permission:loyalty_program.create|loyalty_program.update|loyalty_program.delete');
         Route::get('transactions', 'LoyaltyDashboardController@transactions')->name('loyalty.transactions');
     });
     // attendance and departure
@@ -994,7 +1027,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     // search about patient file
     Route::get('search-patient-file', 'SearchController@search_patient_file')->name('search-patient-file');
 
-    Route::group(['namespace' => 'Doctors'], function () {
+    Route::group(['namespace' => 'Doctors', 'middleware' => ['dashboard:doctor']], function () {
 
 
         // edit profile
@@ -1078,13 +1111,6 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
         // reservation
         Route::post('reservation-notes/{reservation_id}', 'MedicineController@reservation_notes')->name('reservation-notes');
 
-        Route::get('/load-chat', 'ChatController@loadChatMessages')->name('load-chat');
-        Route::post('sendMessage', 'ChatController@sendMessage')->name('sendMessage');
-        Route::get('/booking/{id}/chat', 'ChatController@bookingChat')->name('booking.chat');
-        Route::get('mark-as-read', 'ChatController@markAsRead')->name('markAsRead');
-        Route::get('chatList', 'ChatController@chatList')->name('chatList');
-        Route::get('/appointments/chat/{reservation_id}', 'ChatController@appointments_chat')->name('appointments.chat');
-
         // attendance and departure
         Route::get('doctor-attendance-departure', 'AttendanceAndDepartureController@attendance_departure')->name('doctor-attendance-departure');
         Route::get('employee-clinic-permissions/{employee_id}', 'AttendanceAndDepartureController@employee_permissions')->name('employee-clinic-permissions');
@@ -1114,14 +1140,14 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     });
 
-    Route::group(['namespace' => 'Pharmacy'], function () {
+    Route::group(['namespace' => 'Pharmacy', 'middleware' => ['dashboard:pharmacy']], function () {
         // new prescription
         Route::get('new-prescription', 'NewPrescriptionController@new_prescription')->name('new-prescription');
         Route::get('diagnosis-display/{id}', 'NewPrescriptionController@diagnosis_display')->name('diagnosis-display');
         Route::post('add-drug-pharmacy/{reservation_id}', 'NewPrescriptionController@add_drug_pharmacy')->name('add-drug-pharmacy');
     });
 
-    Route::group(['namespace' => 'Lab'], function () {
+    Route::group(['namespace' => 'Lab', 'middleware' => ['dashboard:lab']], function () {
         //create service category
         Route::get('services-categories', 'ServicesCategoriesController@index')->name('services-categories');
         Route::get('create-services-category', 'ServicesCategoriesController@create_services_category')->name('create-services-category');
@@ -1162,18 +1188,23 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     });
     // aboutUs Settings
-    Route::get('setting/{type}', 'AboutUsController@index')->name('setting');
-    Route::get('app-setting/{setting_type}/{app_type}', 'AboutUsController@app_setting')->name('app-setting');
-    Route::post('update-setting/{id}', 'AboutUsController@update_setting')->name('update-setting');
+    Route::middleware('permission:settings.view|settings.update')->group(function () {
+        Route::get('setting/{type}', 'AboutUsController@index')->name('setting');
+        Route::get('app-setting/{setting_type}/{app_type}', 'AboutUsController@app_setting')->name('app-setting');
+        Route::post('update-setting/{id}', 'AboutUsController@update_setting')->name('update-setting')->middleware('permission:settings.update');
+    });
 
 
-    // ContactUs requests
-    Route::get('contactUs', 'ContactUsController@index')->name('contactUs');
-    Route::get('patient-messages', 'ContactUsController@patientMessages')->name('reception.patient-messages');
-    Route::post('add-reply/{id}', 'ContactUsController@add_reply')->name('add-reply');
-    Route::get('reply/{id}', 'ContactUsController@reply')->name('reply');
-
-    Route::delete('delete-message/{id}', 'ContactUsController@delete_message')->name('delete-message');
+    // ContactUs / complaints (clinic) + patient messages (reception)
+    Route::middleware('permission:complaints.view')->group(function () {
+        Route::get('contactUs', 'ContactUsController@index')->name('contactUs');
+    });
+    Route::middleware('permission:patient_messages.view')->group(function () {
+        Route::get('patient-messages', 'ContactUsController@patientMessages')->name('reception.patient-messages');
+        Route::get('reply/{id}', 'ContactUsController@reply')->name('reply')->middleware('permission:patient_messages.update');
+        Route::post('add-reply/{id}', 'ContactUsController@add_reply')->name('add-reply')->middleware('permission:patient_messages.update');
+        Route::delete('delete-message/{id}', 'ContactUsController@delete_message')->name('delete-message')->middleware('permission:patient_messages.delete');
+    });
 
 
     // team social media
@@ -1192,15 +1223,42 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     Route::post('EditAccountSupervisor/{id}', 'SuperVisorController@EditAccountSupervisor')->name('EditAccountSupervisor');
     Route::delete('destroyAccount/{id}', 'SuperVisorController@destroyAccount')->name('destroyAccount');
 
-    //Clinic supervisor (without permissions)
-    Route::group(['namespace' => 'Clinic', 'prefix' => 'clinic'], function () {
-        Route::get('supervisor', 'SuperVisorController@index')->name('clinic.supervisor');
-        Route::get('create-supervisor', 'SuperVisorController@create_supervisor')->name('clinic.supervisor.create');
-        Route::post('AddSupervisor', 'SuperVisorController@AddSupervisor')->name('clinic.supervisor.store');
-        Route::get('supervisor-edit/{id}', 'SuperVisorController@supervisor_update')->name('clinic.supervisor.edit');
-        Route::post('supervisor-update/{id}', 'SuperVisorController@EditAccountSupervisor')->name('clinic.supervisor.update');
-        Route::get('update-status-supervisor/{id}/{status}', 'SuperVisorController@UpdateStatusSuper')->name('clinic.supervisor.status');
-        Route::delete('destroyAccount/{id}', 'SuperVisorController@destroyAccount')->name('clinic.supervisor.destroy');
+    //Clinic supervisor + staff/roles
+    Route::group(['namespace' => 'Clinic', 'prefix' => 'clinic', 'middleware' => ['dashboard:clinic']], function () {
+        Route::middleware('permission:supervisors.view')->group(function () {
+            Route::get('supervisor', 'SuperVisorController@index')->name('clinic.supervisor');
+            Route::get('create-supervisor', 'SuperVisorController@create_supervisor')->name('clinic.supervisor.create')->middleware('permission:supervisors.create');
+            Route::post('AddSupervisor', 'SuperVisorController@AddSupervisor')->name('clinic.supervisor.store')->middleware('permission:supervisors.create');
+            Route::get('supervisor-edit/{id}', 'SuperVisorController@supervisor_update')->name('clinic.supervisor.edit')->middleware('permission:supervisors.update');
+            Route::post('supervisor-update/{id}', 'SuperVisorController@EditAccountSupervisor')->name('clinic.supervisor.update')->middleware('permission:supervisors.update');
+            Route::get('update-status-supervisor/{id}/{status}', 'SuperVisorController@UpdateStatusSuper')->name('clinic.supervisor.status')->middleware('permission:supervisors.update');
+            Route::delete('destroyAccount/{id}', 'SuperVisorController@destroyAccount')->name('clinic.supervisor.destroy')->middleware('permission:supervisors.delete');
+        });
+
+        Route::middleware('permission:staff.view')->group(function () {
+            Route::get('staff', 'StaffController@index')->name('clinic.staff.index');
+            Route::get('staff/create', 'StaffController@create')->name('clinic.staff.create')->middleware('permission:staff.create');
+            Route::post('staff', 'StaffController@store')->name('clinic.staff.store')->middleware('permission:staff.create');
+            Route::get('staff/{id}/edit', 'StaffController@edit')->name('clinic.staff.edit')->middleware('permission:staff.update');
+            Route::put('staff/{id}', 'StaffController@update')->name('clinic.staff.update')->middleware('permission:staff.update');
+            Route::delete('staff/{id}', 'StaffController@destroy')->name('clinic.staff.destroy')->middleware('permission:staff.delete');
+        });
+
+        Route::middleware('permission:roles.view')->group(function () {
+            Route::get('roles', 'RolesController@index')->name('clinic.roles.index');
+            Route::get('roles/{id}', 'RolesController@show')->name('clinic.roles.show');
+        });
+        Route::middleware('permission:roles.manage')->group(function () {
+            Route::post('roles', 'RolesController@store')->name('clinic.roles.store');
+            Route::put('roles/{id}', 'RolesController@update')->name('clinic.roles.update');
+            Route::delete('roles/{id}', 'RolesController@destroy')->name('clinic.roles.destroy');
+            Route::put('roles/{id}/permissions', 'RolesController@updatePermissions')->name('clinic.roles.permissions.update');
+        });
+
+        Route::middleware('permission:activity_logs.view')->group(function () {
+            Route::get('activity-logs', 'ActivityLogController@index')->name('clinic.activity-logs.index');
+            Route::get('activity-logs/{id}', 'ActivityLogController@show')->name('clinic.activity-logs.show');
+        });
     });
 
 
@@ -1209,22 +1267,26 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     Route::post('edit-profile/{id}', 'ProfileController@edit_profile')->name('edit-profile');
 
-    Route::get('financial-reports', 'FinancialReportsController@index')->name('financial-reports.index');
-
-    Route::group(['namespace' => 'Clinic'], function () {
-        Route::get('clinic-deals', 'ClinicDealsController@index')->name('clinic-deals.index');
-        Route::get('clinic-deals/{id}', 'ClinicDealsController@show')->name('clinic-deals.show');
-        Route::get('clinic-deals-financial', 'ClinicDealsFinancialController@index')->name('clinic-deals-financial.index');
-
-        Route::get('manage-deals', 'ManageDealsController@index')->name('manage-deals.index');
-        Route::get('manage-deals/assign', 'ManageDealsController@assignForm')->name('manage-deals.assign');
-        Route::post('manage-deals/assign', 'ManageDealsController@assign')->name('manage-deals.assign.store');
-        Route::get('manage-deals/patients', 'ManageDealsController@searchPatients')->name('manage-deals.patients');
-        Route::get('manage-deals/{id}', 'ManageDealsController@show')->name('manage-deals.show');
-        Route::post('manage-deals/{id}/confirm', 'ManageDealsController@confirm')->name('manage-deals.confirm');
+    Route::middleware('permission:financial_reports.view')->group(function () {
+        Route::get('financial-reports', 'FinancialReportsController@index')->name('financial-reports.index');
     });
 
-    Route::prefix('clinic-reports')->name('clinic-reports.')->group(function () {
+    Route::group(['namespace' => 'Clinic'], function () {
+        Route::middleware('permission:deals.view')->group(function () {
+            Route::get('clinic-deals', 'ClinicDealsController@index')->name('clinic-deals.index');
+            Route::get('clinic-deals/{id}', 'ClinicDealsController@show')->name('clinic-deals.show');
+            Route::get('clinic-deals-financial', 'ClinicDealsFinancialController@index')->name('clinic-deals-financial.index');
+
+            Route::get('manage-deals', 'ManageDealsController@index')->name('manage-deals.index');
+            Route::get('manage-deals/assign', 'ManageDealsController@assignForm')->name('manage-deals.assign')->middleware('permission:deals.create');
+            Route::post('manage-deals/assign', 'ManageDealsController@assign')->name('manage-deals.assign.store')->middleware('permission:deals.create');
+            Route::get('manage-deals/patients', 'ManageDealsController@searchPatients')->name('manage-deals.patients')->middleware('permission:deals.create');
+            Route::get('manage-deals/{id}', 'ManageDealsController@show')->name('manage-deals.show');
+            Route::post('manage-deals/{id}/confirm', 'ManageDealsController@confirm')->name('manage-deals.confirm')->middleware('permission:deals.update');
+        });
+    });
+
+    Route::prefix('clinic-reports')->name('clinic-reports.')->middleware('permission:reports.view')->group(function () {
         Route::get('appointments', 'ClinicReportsController@appointments')->name('appointments');
         Route::get('doctors', 'ClinicReportsController@doctors')->name('doctors');
         Route::get('patients', 'ClinicReportsController@patients')->name('patients');
@@ -1250,9 +1312,11 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     Route::post('report-result', 'ReportController@report_result')->name('report-result');
 
     // notifications
-    Route::get('notifications', 'NotificationController@index')->name('notifications');
-    Route::post('send-messages', 'NotificationController@send_messages')->name('send-messages');
-    Route::delete('delete-notification/{id}', 'NotificationController@delete_notification')->name('delete-notification');
+    Route::middleware('permission:notifications.view|notifications.create|notifications.update|notifications.delete')->group(function () {
+        Route::get('notifications', 'NotificationController@index')->name('notifications');
+        Route::post('send-messages', 'NotificationController@send_messages')->name('send-messages');
+        Route::delete('delete-notification/{id}', 'NotificationController@delete_notification')->name('delete-notification');
+    });
 
     // terms and condition
     Route::get('terms', 'TermsController@index')->name('terms');
@@ -1263,7 +1327,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     Route::delete('delete-terms/{id}', 'TermsController@delete_terms')->name('delete-terms');
 
 
-    Route::group(['namespace' => 'Nursing'], function () {
+    Route::group(['namespace' => 'Nursing', 'middleware' => ['dashboard:nursing']], function () {
         //nursing-staff
         Route::get('nursing-staff', 'NursingStaffController@index')->name('nursing-staff.index');
         Route::post('nursing-staff', 'NursingStaffController@store')->name('nursing-staff.store');
@@ -1301,7 +1365,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
     });
 
 
-    Route::group(['namespace' => 'Insurance'], function () {
+    Route::group(['namespace' => 'Insurance', 'middleware' => ['dashboard:insurance']], function () {
         // new classes
         Route::resource('classes', 'ClassesController')->except(['show', 'create', 'edit']);
         Route::resource('companies', 'CompaniesController')->except(['index', 'create', 'edit']);
@@ -1315,7 +1379,7 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     });
 
-    Route::group(['namespace' => 'FinancialAccounts'], function () {
+    Route::group(['namespace' => 'FinancialAccounts', 'middleware' => ['dashboard:accounting']], function () {
 
         Route::get('accounts/{category_id}', 'AccountsController@index')->name('accounts');
         Route::post('create-account-category/{category_id}', 'AccountsController@create_account_category')->name('create-account-category');
@@ -1370,118 +1434,180 @@ Route::group(["middleware" => ["auth", "setlocale"], 'prefix' => 'admin', 'names
 
     });
 
-    Route::group(['namespace' => 'MainAdmin'], function () {
+    Route::group(['namespace' => 'MainAdmin', 'middleware' => ['dashboard:platform']], function () {
 
-        Route::get('appointments-list', 'AppointmentsController@appointments_list')->name('appointments-list');
+        Route::middleware('permission:activity_logs.view_all')->group(function () {
+            Route::get('activity-logs', 'ActivityLogController@index')->name('activity-logs.index');
+            Route::get('activity-logs/{id}', 'ActivityLogController@show')->name('activity-logs.show');
+        });
 
-        Route::get('get-clinics', 'ClinicsController@getAll')->name('get-clinics');
-        Route::put('/roles/{role}/permissions/update', 'RolesController@updatePermissions')->name('roles.permissions.update');
+        Route::middleware('permission:appointments.view')->group(function () {
+            Route::get('appointments-list', 'AppointmentsController@appointments_list')->name('appointments-list');
+        });
 
+        Route::middleware('permission:notifications.view')->group(function () {
+            Route::resource('notificationsList', 'NotificationsController');
+        });
 
-        Route::resource('notificationsList', 'NotificationsController');
-        Route::resource('points-exchanges', 'PointsExchangesController');
-        Route::resource('roles', 'RolesController');
+        Route::middleware('permission:points_exchanges.view')->group(function () {
+            Route::resource('points-exchanges', 'PointsExchangesController');
+        });
+
+        Route::middleware('permission:roles.view')->group(function () {
+            Route::resource('roles', 'RolesController')->only(['index', 'create', 'show', 'edit']);
+        });
+        Route::middleware('permission:roles.manage')->group(function () {
+            Route::post('roles', 'RolesController@store')->name('roles.store');
+            Route::put('roles/{role}', 'RolesController@update')->name('roles.update');
+            Route::delete('roles/{role}', 'RolesController@destroy')->name('roles.destroy');
+            Route::put('/roles/{role}/permissions/update', 'RolesController@updatePermissions')
+                ->name('roles.permissions.update');
+        });
+
         // clinics
-        Route::get('clinics', 'ClinicsController@index')->name('clinics');
-        Route::get('clinic-details/{clinic_id}', 'ClinicsController@clinic_details')->name('clinic-details');
-        Route::get('doctor-details/{clinic_id}', 'ClinicsController@doctor_details')->name('doctor-details');
-        Route::post('update-clinic/{id}', 'ClinicsController@update_clinic')->name('update-clinic');
-        Route::post('update-clinic-seo/{id}', 'ClinicsController@update_clinic_seo')->name('update-clinic-seo');
-        Route::get('doctor-seo-form/{id}', 'ClinicsController@doctor_seo_form')->name('doctor-seo-form');
-        Route::delete('destroy-clinic/{id}', 'ClinicsController@destroy_clinic')->name('destroy-clinic');
-        Route::get('update-status-clinic/{id}/{status}', 'ClinicsController@update_status_clinic')->name('update-status-clinic');
-        Route::get('/load-tab-content/{app_id}/{clinic_id}', 'ClinicsController@loadTabContent')->name('load-tab-content');
-        Route::get('/app-types/{app_id}', 'ClinicsController@app_types')->name('app-types');
+        Route::middleware('permission:clinics.view')->group(function () {
+            Route::get('get-clinics', 'ClinicsController@getAll')->name('get-clinics');
+            Route::get('clinics', 'ClinicsController@index')->name('clinics');
+            Route::get('clinic-details/{clinic_id}', 'ClinicsController@clinic_details')->name('clinic-details');
+            Route::get('doctor-details/{clinic_id}', 'ClinicsController@doctor_details')->name('doctor-details');
+            Route::get('doctor-seo-form/{id}', 'ClinicsController@doctor_seo_form')->name('doctor-seo-form');
+            Route::get('/load-tab-content/{app_id}/{clinic_id}', 'ClinicsController@loadTabContent')->name('load-tab-content');
+            Route::get('/app-types/{app_id}', 'ClinicsController@app_types')->name('app-types');
+        });
+        Route::middleware('permission:clinics.create|clinics.manage')->group(function () {
+            Route::get('add-clinic', 'ClinicsController@add_clinic')->name('add-clinic');
+            Route::post('create-clinic', 'ClinicsController@create_clinic')->name('create-clinic');
+        });
+        Route::middleware('permission:clinics.update|clinics.manage')->group(function () {
+            Route::post('update-clinic/{id}', 'ClinicsController@update_clinic')->name('update-clinic');
+            Route::post('update-clinic-seo/{id}', 'ClinicsController@update_clinic_seo')->name('update-clinic-seo');
+            Route::get('update-status-clinic/{id}/{status}', 'ClinicsController@update_status_clinic')->name('update-status-clinic');
+        });
+        Route::middleware('permission:clinics.delete|clinics.manage')->group(function () {
+            Route::delete('destroy-clinic/{id}', 'ClinicsController@destroy_clinic')->name('destroy-clinic');
+        });
 
+        // platform administrators
+        Route::middleware('permission:platform_admins.view')->group(function () {
+            Route::get('users', 'UsersController@index')->name('users');
+            Route::get('users/create', 'UsersController@create')->name('users.create');
+            Route::get('edit-user/{id}', 'UsersController@edit_user')->name('edit-user');
+        });
+        Route::middleware('permission:platform_admins.create|platform_admins.update|platform_admins.manage')->group(function () {
+            Route::post('users', 'UsersController@store')->name('users.store');
+            Route::post('update-user/{id}', 'UsersController@update_user')->name('update-user');
+        });
+        Route::middleware('permission:platform_admins.delete|platform_admins.manage')->group(function () {
+            Route::delete('destroy-user/{id}', 'UsersController@destroy_user')->name('destroy-user');
+            Route::delete('delete-user/{id}', 'UsersController@delete_user')->name('delete-user');
+        });
 
+        Route::middleware('permission:complaints.view')->group(function () {
+            Route::get('complains-box', 'ComplainBoxController@index')->name('complains-box');
+        });
 
-        // users
-        Route::get('users', 'UsersController@index')->name('users');
-        Route::get('edit-user/{id}', 'UsersController@edit_user')->name('edit-user');
-        Route::post('update-user/{id}', 'UsersController@update_user')->name('update-user');
-        Route::delete('destroy-user/{id}', 'UsersController@destroy_user')->name('destroy-user');
-        Route::delete('delete-user/{id}', 'UsersController@delete_user')->name('delete-user');
-        Route::get('complains-box', 'ComplainBoxController@index')->name('complains-box');
-        // main specialties
-        Route::get('main-specialties', 'SpecialtiesControllerController@index')->name('main-specialties');
-        Route::post('add-mainSpecialty', 'SpecialtiesControllerController@add_specialty')->name('add-mainSpecialty');
-        Route::post('update-MainSpecialty/{id}', 'SpecialtiesControllerController@update_specialty')->name('update-MainSpecialty');
-        Route::get('main-specialty-seo-form/{id}', 'SpecialtiesControllerController@specialty_seo_form')->name('main-specialty-seo-form');
-        Route::post('update-mainSpecialty-seo/{id}', 'SpecialtiesControllerController@update_specialty_seo')->name('update-mainSpecialty-seo');
-        Route::get('update-status-main-specialty/{id}/{status}', 'SpecialtiesControllerController@update_status_specialty')->name('update-status-main-specialty');
-        Route::delete('destroy-mainSpecialty/{id}', 'SpecialtiesControllerController@destroy_specialty')->name('destroy-mainSpecialty');
+        Route::middleware('permission:specialties.view')->group(function () {
+            Route::get('main-specialties', 'SpecialtiesControllerController@index')->name('main-specialties');
+            Route::get('main-specialty-seo-form/{id}', 'SpecialtiesControllerController@specialty_seo_form')->name('main-specialty-seo-form');
+            Route::get('SubSpecialties/{id}', 'SpecialtiesControllerController@sub_specialties')->name('SubSpecialties');
+        });
+        Route::middleware('permission:specialties.create|specialties.update|specialties.delete')->group(function () {
+            Route::post('add-mainSpecialty', 'SpecialtiesControllerController@add_specialty')->name('add-mainSpecialty');
+            Route::post('update-MainSpecialty/{id}', 'SpecialtiesControllerController@update_specialty')->name('update-MainSpecialty');
+            Route::post('update-mainSpecialty-seo/{id}', 'SpecialtiesControllerController@update_specialty_seo')->name('update-mainSpecialty-seo');
+            Route::get('update-status-main-specialty/{id}/{status}', 'SpecialtiesControllerController@update_status_specialty')->name('update-status-main-specialty');
+            Route::delete('destroy-mainSpecialty/{id}', 'SpecialtiesControllerController@destroy_specialty')->name('destroy-mainSpecialty');
+        });
 
-        Route::get('SubSpecialties/{id}', 'SpecialtiesControllerController@sub_specialties')->name('SubSpecialties');
+        Route::middleware('permission:cities.view')->group(function () {
+            Route::get('cities', 'CityControllerController@index')->name('cities');
+            Route::get('/cities/search', 'CityControllerController@search')->name('search-cities');
+        });
+        Route::middleware('permission:cities.create|cities.update|cities.delete')->group(function () {
+            Route::post('add-city', 'CityControllerController@add_city')->name('add-city');
+            Route::post('update-city/{id}', 'CityControllerController@update_city')->name('update-city');
+            Route::delete('destroy-city/{id}', 'CityControllerController@destroy_city')->name('destroy-city');
+        });
 
-        Route::get('cities', 'CityControllerController@index')->name('cities');
-        Route::post('add-city', 'CityControllerController@add_city')->name('add-city');
-        Route::post('update-city/{id}', 'CityControllerController@update_city')->name('update-city');
-        Route::delete('destroy-city/{id}', 'CityControllerController@destroy_city')->name('destroy-city');
-        Route::get('/cities/search', 'CityControllerController@search')->name('search-cities');
+        Route::middleware('permission:reports.view')->group(function () {
+            Route::resource('reports', 'ReportController');
+        });
 
-        Route::resource('reports', 'ReportController');
-        Route::resource('packages', 'PackagesController');
-        Route::resource('demo-requests', 'DemoRequestController');
-        Route::get('emergency-hospitals/regions', 'EmergencyHospitalController@regions')->name('emergency-hospitals.regions');
-        Route::get('emergency-hospitals/{id}/status/{status}', 'EmergencyHospitalController@toggleStatus')->name('emergency-hospitals.status');
-        Route::resource('emergency-hospitals', 'EmergencyHospitalController')->except(['show']);
-        Route::get('contact-us', 'ContactUsMessageController@index')->name('contact-us.index');
-        Route::patch('contact-us/{contactUs}/mark-read', 'ContactUsMessageController@markAsRead')->name('contact-us.mark-read');
-        Route::resource('notification-recipients', 'NotificationRecipientController')->except(['show', 'create', 'edit']);
+        Route::middleware('permission:packages.view')->group(function () {
+            Route::resource('packages', 'PackagesController');
+        });
+
+        Route::middleware('permission:demo_requests.view')->group(function () {
+            Route::resource('demo-requests', 'DemoRequestController');
+        });
+
+        Route::middleware('permission:emergency_hospitals.view')->group(function () {
+            Route::get('emergency-hospitals/regions', 'EmergencyHospitalController@regions')->name('emergency-hospitals.regions');
+            Route::get('emergency-hospitals/{id}/status/{status}', 'EmergencyHospitalController@toggleStatus')->name('emergency-hospitals.status');
+            Route::resource('emergency-hospitals', 'EmergencyHospitalController')->except(['show']);
+        });
+
+        Route::middleware('permission:contact_us.view')->group(function () {
+            Route::get('contact-us', 'ContactUsMessageController@index')->name('contact-us.index');
+            Route::patch('contact-us/{contactUs}/mark-read', 'ContactUsMessageController@markAsRead')->name('contact-us.mark-read');
+        });
+
+        Route::middleware('permission:notification_recipients.view')->group(function () {
+            Route::resource('notification-recipients', 'NotificationRecipientController')->except(['show', 'create', 'edit']);
+        });
+
+        // HR leave types (legacy module; no catalog slug — keep for platform admins via dashboard only)
         Route::resource('permissionsTypes', 'PermissionsTypesController');
 
-        Route::get('points-list', 'PointsController@index')->name('points-list');
-        Route::post('add-point', 'PointsController@add_point')->name('add-point');
-        Route::post('update-point/{id}', 'PointsController@update_point')->name('update-point');
-//        Route::get('update-status-point/{id}/{status}', 'SpecialtiesControllerController@update_status_point')->name('update-status-specialty');
-        Route::delete('destroy-point/{id}', 'PointsController@destroy_point')->name('destroy-point');
+        Route::middleware('permission:loyalty_organizations.view')->group(function () {
+            Route::get('points-list', 'PointsController@index')->name('points-list');
+            Route::post('add-point', 'PointsController@add_point')->name('add-point');
+            Route::post('update-point/{id}', 'PointsController@update_point')->name('update-point');
+            Route::delete('destroy-point/{id}', 'PointsController@destroy_point')->name('destroy-point');
 
-        Route::get('loyalty-organizations', 'LoyaltyOrganizationsController@index')->name('loyalty-organizations');
-        Route::post('loyalty-organizations', 'LoyaltyOrganizationsController@store')->name('loyalty-organizations.store');
-        Route::put('loyalty-organizations/{id}', 'LoyaltyOrganizationsController@update')->name('loyalty-organizations.update');
-        Route::put('loyalty-organizations/{id}/organization', 'LoyaltyOrganizationsController@updateOrganization')->name('loyalty-organizations.update-organization');
-        Route::get('loyalty-organizations/{id}/status/{status}', 'LoyaltyOrganizationsController@toggleStatus')->name('loyalty-organizations.toggle');
+            Route::get('loyalty-organizations', 'LoyaltyOrganizationsController@index')->name('loyalty-organizations');
+            Route::post('loyalty-organizations', 'LoyaltyOrganizationsController@store')->name('loyalty-organizations.store');
+            Route::put('loyalty-organizations/{id}', 'LoyaltyOrganizationsController@update')->name('loyalty-organizations.update');
+            Route::put('loyalty-organizations/{id}/organization', 'LoyaltyOrganizationsController@updateOrganization')->name('loyalty-organizations.update-organization');
+            Route::get('loyalty-organizations/{id}/status/{status}', 'LoyaltyOrganizationsController@toggleStatus')->name('loyalty-organizations.toggle');
+        });
 
-        Route::get('loyalty-point-rules', 'LoyaltyPointRulesController@index')->name('loyalty-point-rules');
-        Route::post('loyalty-point-rules', 'LoyaltyPointRulesController@store')->name('loyalty-point-rules.store');
-        Route::put('loyalty-point-rules/{id}', 'LoyaltyPointRulesController@update')->name('loyalty-point-rules.update');
-        Route::get('loyalty-point-rules/{id}/status/{status}', 'LoyaltyPointRulesController@toggleStatus')->name('loyalty-point-rules.toggle');
-        Route::delete('loyalty-point-rules/{id}', 'LoyaltyPointRulesController@destroy')->name('loyalty-point-rules.destroy');
+        Route::middleware('permission:loyalty_point_rules.view')->group(function () {
+            Route::get('loyalty-point-rules', 'LoyaltyPointRulesController@index')->name('loyalty-point-rules');
+            Route::post('loyalty-point-rules', 'LoyaltyPointRulesController@store')->name('loyalty-point-rules.store');
+            Route::put('loyalty-point-rules/{id}', 'LoyaltyPointRulesController@update')->name('loyalty-point-rules.update');
+            Route::get('loyalty-point-rules/{id}/status/{status}', 'LoyaltyPointRulesController@toggleStatus')->name('loyalty-point-rules.toggle');
+            Route::delete('loyalty-point-rules/{id}', 'LoyaltyPointRulesController@destroy')->name('loyalty-point-rules.destroy');
+        });
 
-        Route::get('loyalty-coupons', 'LoyaltyCouponsController@index')->name('loyalty-coupons');
-        Route::get('loyalty-coupons/branches/{clinicId}', 'LoyaltyCouponsController@branches')->name('loyalty-coupons.branches');
-        Route::post('loyalty-coupons', 'LoyaltyCouponsController@store')->name('loyalty-coupons.store');
-        Route::put('loyalty-coupons/{id}', 'LoyaltyCouponsController@update')->name('loyalty-coupons.update');
-        Route::get('loyalty-coupons/{id}/status/{status}', 'LoyaltyCouponsController@toggleStatus')->name('loyalty-coupons.toggle');
-        Route::get('loyalty-coupons/{id}/patients', 'LoyaltyCouponsController@patients')->name('loyalty-coupons.patients');
-        Route::post('loyalty-coupons/{id}/notify-all', 'LoyaltyCouponsController@notifyAll')->name('loyalty-coupons.notify-all');
-        Route::post('loyalty-coupons/{id}/notify-test', 'LoyaltyCouponsController@notifyTest')->name('loyalty-coupons.notify-test');
-        Route::post('loyalty-coupons/{id}/notify/{userId}', 'LoyaltyCouponsController@notifyPatient')->name('loyalty-coupons.notify-patient');
-        Route::delete('loyalty-coupons/{id}', 'LoyaltyCouponsController@destroy')->name('loyalty-coupons.destroy');
+        Route::middleware('permission:loyalty_coupons.view')->group(function () {
+            Route::get('loyalty-coupons', 'LoyaltyCouponsController@index')->name('loyalty-coupons');
+            Route::get('loyalty-coupons/branches/{clinicId}', 'LoyaltyCouponsController@branches')->name('loyalty-coupons.branches');
+            Route::post('loyalty-coupons', 'LoyaltyCouponsController@store')->name('loyalty-coupons.store');
+            Route::put('loyalty-coupons/{id}', 'LoyaltyCouponsController@update')->name('loyalty-coupons.update');
+            Route::get('loyalty-coupons/{id}/status/{status}', 'LoyaltyCouponsController@toggleStatus')->name('loyalty-coupons.toggle');
+            Route::get('loyalty-coupons/{id}/patients', 'LoyaltyCouponsController@patients')->name('loyalty-coupons.patients');
+            Route::post('loyalty-coupons/{id}/notify-all', 'LoyaltyCouponsController@notifyAll')->name('loyalty-coupons.notify-all');
+            Route::post('loyalty-coupons/{id}/notify-test', 'LoyaltyCouponsController@notifyTest')->name('loyalty-coupons.notify-test');
+            Route::post('loyalty-coupons/{id}/notify/{userId}', 'LoyaltyCouponsController@notifyPatient')->name('loyalty-coupons.notify-patient');
+            Route::delete('loyalty-coupons/{id}', 'LoyaltyCouponsController@destroy')->name('loyalty-coupons.destroy');
+        });
 
+        Route::middleware('permission:deals.view')->group(function () {
+            Route::get('deals', 'DealsController@index')->name('deals.index');
+            Route::get('deals/create', 'DealsController@create')->name('deals.create');
+            Route::post('deals', 'DealsController@store')->name('deals.store');
+            Route::get('deals/specialties/{clinicId}', 'DealsController@specialties')->name('deals.specialties');
+            Route::get('deals/{id}/edit', 'DealsController@edit')->name('deals.edit');
+            Route::put('deals/{id}', 'DealsController@update')->name('deals.update');
+            Route::delete('deals/{id}', 'DealsController@destroy')->name('deals.destroy');
+            Route::get('deals/{id}/status/{status}', 'DealsController@toggleStatus')->name('deals.toggle');
+        });
 
-        Route::get('deals', 'DealsController@index')->name('deals.index');
-        Route::get('deals/create', 'DealsController@create')->name('deals.create');
-        Route::post('deals', 'DealsController@store')->name('deals.store');
-        Route::get('deals/specialties/{clinicId}', 'DealsController@specialties')->name('deals.specialties');
-        Route::get('deals/{id}/edit', 'DealsController@edit')->name('deals.edit');
-        Route::put('deals/{id}', 'DealsController@update')->name('deals.update');
-        Route::delete('deals/{id}', 'DealsController@destroy')->name('deals.destroy');
-        Route::get('deals/{id}/status/{status}', 'DealsController@toggleStatus')->name('deals.toggle');
-
-        Route::get('deals-financial', 'DealsFinancialController@index')->name('deals-financial.index');
-        Route::post('deals-financial/mark-settled', 'DealsFinancialController@markSettled')->name('deals-financial.mark-settled');
-
-        Route::get('admin-supervisor', 'SuperVisorController@index')->name('admin-supervisor');
-        Route::post('create-supervisor', 'SuperVisorController@create_supervisor')->name('create-supervisor');
-        Route::put('update-supervisor/{id}', 'SuperVisorController@update_supervisor')->name('update-supervisor');
-        Route::delete('destroy-Account/{id}', 'SuperVisorController@destroyAccount')->name('destroy-Account');
-
-
-
-        // create clinic
-        Route::get('add-clinic', 'ClinicsController@add_clinic')->name('add-clinic');
-        Route::post('create-clinic', 'ClinicsController@create_clinic')->name('create-clinic');
+        Route::middleware('permission:deals_financial.view')->group(function () {
+            Route::get('deals-financial', 'DealsFinancialController@index')->name('deals-financial.index');
+            Route::post('deals-financial/mark-settled', 'DealsFinancialController@markSettled')->name('deals-financial.mark-settled');
+        });
 
     });
 

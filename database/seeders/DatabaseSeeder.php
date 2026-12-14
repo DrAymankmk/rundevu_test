@@ -21,6 +21,8 @@ class DatabaseSeeder extends Seeder
             CmsListingPagesSeeder::class,
             NotificationEventsSeeder::class,
             BlogSeeder::class,
+            RolesAndPermissionsSeeder::class,
+            // AssignDefaultRolesSeeder::class, // run via: php artisan authz:bootstrap --assign
         ]);
     }
 }

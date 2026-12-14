@@ -5,144 +5,180 @@ namespace App\Http\Controllers\AdminPanel\MainAdmin;
 use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use App\Models\Role;
+use App\Support\PermissionCatalog;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Spatie\Permission\PermissionRegistrar;
 
 class RolesController extends Controller
 {
-    /**
-     * Display a listing of the resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function index()
     {
-        $roles = Role::latest()->get();
+        // Platform admin roles only: super_admin + custom global roles (not clinic staff templates).
+        $roles = Role::global()
+            ->where(function ($q) {
+                $q->where('name', 'super_admin')
+                    ->orWhere('is_system', 0);
+            })
+            ->withCount('permissions')
+            ->latest()
+            ->get();
+
         return view('main_admin.roles_permissions.roles', compact('roles'));
     }
 
-    /**
-     * Show the form for creating a new resource.
-     *
-     * @return \Illuminate\Http\Response
-     */
     public function create()
     {
         //
     }
 
-    /**
-     * Store a newly created resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
     public function store(Request $request)
     {
         $request->validate([
-            'name'    => 'required|string|max:255',
-            'name_ar' => 'nullable|string|max:255',
-            'status'  => 'required|in:1,0',
-        ]);
-        $data = $request->all();
-        $add_role = Role::create($data);
-        if ($add_role) {
-            session()->flash('success', trans('messages.Added'));
-            return redirect()->back();
-        }
-    }
-
-    /**
-     * Display the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function show($id)
-    {
-        $role = Role::whereId($id)->first();
-        $permissions = Permission::withCount('child')->where(['parent_id'=>null,'type'=>'admin'])->where('status',1);
-        return view('main_admin.roles_permissions.permissions', compact('role','permissions'));
-    }
-
-    /**
-     * Show the form for editing the specified resource.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function edit($id)
-    {
-        //
-    }
-
-    /**
-     * Update the specified resource in storage.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function update(Request $request, $id)
-    {
-        $request->validate([
-            'name'    => 'required|string|max:255',
+            'name'    => [
+                'required', 'string', 'max:255',
+                Rule::unique('roles', 'name')->where(function ($q) {
+                    return $q->where('guard_name', 'web')->whereNull('clinic_id');
+                }),
+            ],
             'name_ar' => 'nullable|string|max:255',
             'status'  => 'required|in:1,0',
         ]);
 
-        $edit_role = Role::where('id', $id)->first();
-        $data = $request->all();
-        $edit_role->update($data);
-        session()->flash('success', trans('messages.updated'));
-        return redirect()->back();
-    }
-
-    /**
-     * Remove the specified resource from storage.
-     *
-     * @param  int  $id
-     * @return \Illuminate\Http\Response
-     */
-    public function destroy($id)
-    {
-        $role = Role::where('id', $id)->first();
-        $role->delete();
-        session()->flash('success', trans('messages.deleted'));
-        return redirect()->back();
-    }
-
-    function create_update_permissions($id,Request $request)
-    {
-        $request->validate([
-            'permissions' => 'required|array',
-            'permissions.*' => 'exists:permissions,id', // Ensure each permission ID exists
+        $role = Role::create([
+            'name' => $request->name,
+            'name_ar' => $request->name_ar,
+            'status' => $request->status,
+            'guard_name' => 'web',
+            'clinic_id' => null,
+            'is_system' => 0,
         ]);
-        // Find the role
-        $role = Role::findOrFail($id);
 
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+        session()->flash('success', trans('messages.Added'));
+        return redirect()->back();
+    }
 
-        // Sync permissions (if provided)
-        if ($request->has('permissions')) {
-            $role->permissions()->sync($request->permissions); // Sync selected permissions
-        }
+    public function show(Role $role)
+    {
+        abort_unless($role->clinic_id === null, 404);
 
-        session()->flash('success', __('تم تعديل البيانات بنجاح'));
+        $role->load('permissions');
+
+        $catalogNames = collect(config('permissions_catalog.groups', []))
+            ->flatMap(function ($group) {
+                return collect($group['permissions'] ?? [])->pluck('name');
+            })
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        // Only catalog groups/children — hides legacy permission noise.
+        $permissions = Permission::with(['child' => function ($q) use ($catalogNames) {
+                $q->where('status', 1)
+                    ->whereIn('name', $catalogNames)
+                    ->orderBy('id');
+            }])
+            ->whereNull('parent_id')
+            ->where('status', 1)
+            ->where('name', 'like', 'group.%')
+            ->orderBy('id')
+            ->get();
+
+        $assignedIds = $role->permissions->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+        return view('main_admin.roles_permissions.permissions', compact('role', 'permissions', 'assignedIds'));
+    }
+
+    public function edit(Role $role)
+    {
+        abort_unless($role->clinic_id === null, 404);
 
         return redirect()->route('roles.index');
     }
 
+    public function update(Request $request, Role $role)
+    {
+        abort_unless($role->clinic_id === null, 404);
+
+        $rules = [
+            'name_ar' => 'nullable|string|max:255',
+            'status'  => 'required|in:1,0',
+        ];
+
+        if ($role->is_system) {
+            // System role key (name) is immutable; only label + status.
+            $rules['name'] = 'nullable|string|max:255';
+        } else {
+            $rules['name'] = [
+                'required', 'string', 'max:255',
+                Rule::unique('roles', 'name')->where(function ($q) {
+                    return $q->where('guard_name', 'web')->whereNull('clinic_id');
+                })->ignore($role->id),
+            ];
+        }
+
+        $validated = $request->validate($rules);
+
+        $role->name_ar = $validated['name_ar'] ?? null;
+        $role->status = (int) $validated['status'];
+        if (! $role->is_system && ! empty($validated['name'])) {
+            $role->name = $validated['name'];
+        }
+        $role->save();
+
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+        return redirect()
+            ->route('roles.index')
+            ->with('success', trans('messages.updated'));
+    }
+
+    public function destroy(Role $role)
+    {
+        abort_unless($role->clinic_id === null, 404);
+
+        if ($role->is_system) {
+            return redirect()->route('roles.index')->withErrors(['role' => 'System roles cannot be deleted.']);
+        }
+
+        $role->delete();
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
+
+        return redirect()
+            ->route('roles.index')
+            ->with('success', trans('messages.deleted'));
+    }
+
     public function updatePermissions(Request $request, Role $role)
     {
-        // لو معلمش على أي حاجة بيرجع array فاضي
-        $permissions = $request->input('permissions', []);
+        abort_unless($role->clinic_id === null, 403);
 
-        // syncPermissions يشيل القديم ويحط الجديد
+        // Form posts permission IDs as strings; Spatie v6 only treats is_int() as IDs
+        // (string "249" is resolved as a permission *name* and throws).
+        $ids = collect($request->input('permissions', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $ids = PermissionCatalog::dropActionsWithoutView($ids);
+
+        $permissions = $ids === []
+            ? collect()
+            : Permission::query()
+                ->where('guard_name', 'web')
+                ->whereIn('id', $ids)
+                ->whereNotNull('parent_id') // action perms only, never group parents
+                ->get();
+
         $role->syncPermissions($permissions);
+        app()[PermissionRegistrar::class]->forgetCachedPermissions();
 
         return redirect()
             ->back()
-            ->with('success', __('admin.Permissions updated successfully'));
+            ->with('success', __('authz.permissions_updated'));
     }
-
-
 }

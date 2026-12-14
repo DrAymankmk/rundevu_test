@@ -648,4 +648,25 @@ class Clinic extends Authenticatable
         return $this->selectedModuleKeys();
     }
 
+
+    /**
+     * Assign a Spatie role and mirror it onto clinics.role_id.
+     */
+    public function syncPrimaryRole(string $roleName): void
+    {
+        $this->syncRoles([$roleName]);
+        $role = \App\Models\Role::findByName($roleName, 'web');
+        if ($role && (int) $this->role_id !== (int) $role->id) {
+            $this->forceFill(['role_id' => $role->id])->save();
+        }
+    }
+
+    /**
+     * Listed in AUTHZ_SUPER_ADMIN_EMAILS — bypasses role/permission checks.
+     */
+    public function isEnvSuperAdmin(): bool
+    {
+        return \App\Support\Authz::isEnvSuperAdmin($this);
+    }
+
 }

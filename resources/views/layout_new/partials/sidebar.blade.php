@@ -12,58 +12,147 @@
         return request()->routeIs(...$patterns) && (empty($except) || ! request()->routeIs(...$except));
     };
 
+    /**
+     * Sidebar ACL: string|array permission slug(s). Arrays are OR.
+     * Filters by Spatie grants so custom admin roles hide links.
+     * Soft mode + zero assigned permissions keeps the menu usable during rollout.
+     */
+    $assignedPermissionCount = 0;
+    try {
+        $assignedPermissionCount = $authUser->getAllPermissions()->count();
+    } catch (\Throwable $e) {
+        $assignedPermissionCount = 0;
+    }
+    $bypassAcl = \App\Support\Authz::isEnvSuperAdmin($authUser)
+        || (! (bool) config('authz.enforce_permissions', false) && $assignedPermissionCount === 0);
+
+    $can = function ($permission = null) use ($authUser, $bypassAcl) {
+        if ($permission === null || $permission === '' || $bypassAcl) {
+            return true;
+        }
+        if (is_array($permission)) {
+            foreach ($permission as $perm) {
+                if ($perm && $authUser->can($perm)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        return $authUser->can($permission);
+    };
+
+    $filterMenuByPermissions = function (array $menu) use ($can): array {
+        $out = [];
+        foreach ($menu as $section) {
+            $items = [];
+            foreach ($section['items'] ?? [] as $item) {
+                if (! empty($item['children'])) {
+                    $children = array_values(array_filter($item['children'], function ($child) use ($can) {
+                        return $can($child['can'] ?? null);
+                    }));
+                    if ($children === []) {
+                        continue;
+                    }
+                    $item['children'] = $children;
+                    $items[] = $item;
+                    continue;
+                }
+
+                if (! $can($item['can'] ?? null)) {
+                    continue;
+                }
+                $items[] = $item;
+            }
+            if ($items === []) {
+                continue;
+            }
+            $section['items'] = $items;
+            $out[] = $section;
+        }
+
+        return $out;
+    };
+
     $reportChildren = [
-        ['label' => trans('main.reports'), 'route' => 'reports.index', 'active' => ['reports.*']],
+        ['label' => trans('main.reports'), 'route' => 'reports.index', 'active' => ['reports.*'], 'can' => 'reports.view'],
     ];
     if ($isSuperAdmin) {
-        $reportChildren[] = ['label' => trans('financial_reports.title'), 'route' => 'financial-reports.index', 'active' => ['financial-reports.*']];
-        $reportChildren[] = ['label' => trans('main.deals_financial'), 'route' => 'deals-financial.index', 'active' => ['deals-financial.*']];
+        $reportChildren[] = ['label' => trans('financial_reports.title'), 'route' => 'financial-reports.index', 'active' => ['financial-reports.*'], 'can' => 'financial_reports.view'];
+        $reportChildren[] = ['label' => trans('main.deals_financial'), 'route' => 'deals-financial.index', 'active' => ['deals-financial.*'], 'can' => 'deals_financial.view'];
     } elseif ($isClinicAdmin) {
-        $reportChildren[] = ['label' => trans('financial_reports.title'), 'route' => 'financial-reports.index', 'active' => ['financial-reports.*']];
-        $reportChildren[] = ['label' => trans('deals_financial.clinic_title'), 'route' => 'clinic-deals-financial.index', 'active' => ['clinic-deals-financial.*']];
-        $reportChildren[] = ['label' => trans('clinic_reports.title'), 'route' => 'clinic-reports.appointments', 'active' => ['clinic-reports.*']];
+        $reportChildren[] = ['label' => trans('financial_reports.title'), 'route' => 'financial-reports.index', 'active' => ['financial-reports.*'], 'can' => 'financial_reports.view'];
+        $reportChildren[] = ['label' => trans('deals_financial.clinic_title'), 'route' => 'clinic-deals-financial.index', 'active' => ['clinic-deals-financial.*'], 'can' => 'deals.view'];
+        $reportChildren[] = ['label' => trans('clinic_reports.title'), 'route' => 'clinic-reports.appointments', 'active' => ['clinic-reports.*'], 'can' => 'reports.view'];
     }
 
     $websiteItems = [
-        ['label' => trans('main.website-media'), 'icon' => 'ti-photo', 'route' => 'website-media.index', 'active' => ['website-media.*']],
-        ['label' => trans('main.website-links'), 'icon' => 'ti-link', 'route' => 'website-links.index', 'active' => ['website-links.*']],
-        ['label' => __('sitemap_links.title'), 'icon' => 'ti-sitemap', 'route' => 'sitemap-links.index', 'active' => ['sitemap-links.*']],
+        ['label' => trans('main.website-media'), 'icon' => 'ti-photo', 'route' => 'website-media.index', 'active' => ['website-media.*'], 'can' => 'website_media.view'],
+        ['label' => trans('main.website-links'), 'icon' => 'ti-link', 'route' => 'website-links.index', 'active' => ['website-links.*'], 'can' => 'website_links.view'],
+        ['label' => __('sitemap_links.title'), 'icon' => 'ti-sitemap', 'route' => 'sitemap-links.index', 'active' => ['sitemap-links.*'], 'can' => 'sitemap_links.view'],
     ];
     if ($isSuperAdmin) {
-        $websiteItems[] = ['label' => trans('main.website-visit-logs'), 'icon' => 'ti-chart-bar', 'route' => 'website-visit-logs.index', 'active' => ['website-visit-logs.*']];
+        $websiteItems[] = ['label' => trans('main.website-visit-logs'), 'icon' => 'ti-chart-bar', 'route' => 'website-visit-logs.index', 'active' => ['website-visit-logs.*'], 'can' => 'website_visit_logs.view'];
     }
     $websiteItems[] = ['label' => trans('main.cms'), 'icon' => 'ti-layout-board', 'active' => ['cms.*'], 'children' => [
-        ['label' => trans('main.cms-pages'), 'route' => 'cms.pages.index', 'active' => ['cms.pages.*'], 'except' => ['cms.pages.builder.*']],
-        ['label' => trans('main.cms-page-builder'), 'route' => 'cms.pages.builder.create', 'active' => ['cms.pages.builder.*']],
-        ['label' => trans('main.cms-sections'), 'route' => 'cms.sections.index', 'active' => ['cms.sections.*']],
-        ['label' => trans('main.cms-items'), 'route' => 'cms.items.index', 'active' => ['cms.items.*']],
-        ['label' => trans('main.cms-links'), 'route' => 'cms.links.index', 'active' => ['cms.links.*']],
-        ['label' => trans('main.cms-media'), 'route' => 'cms.media.index', 'active' => ['cms.media.*']],
+        ['label' => trans('main.cms-pages'), 'route' => 'cms.pages.index', 'active' => ['cms.pages.*'], 'except' => ['cms.pages.builder.*'], 'can' => ['cms.pages.view', 'cms.view']],
+        ['label' => trans('main.cms-page-builder'), 'route' => 'cms.pages.builder.create', 'active' => ['cms.pages.builder.*'], 'can' => 'cms.builder.manage'],
+        ['label' => trans('main.cms-sections'), 'route' => 'cms.sections.index', 'active' => ['cms.sections.*'], 'can' => 'cms.sections.manage'],
+        ['label' => trans('main.cms-items'), 'route' => 'cms.items.index', 'active' => ['cms.items.*'], 'can' => 'cms.items.manage'],
+        ['label' => trans('main.cms-links'), 'route' => 'cms.links.index', 'active' => ['cms.links.*'], 'can' => 'cms.links.manage'],
+        ['label' => trans('main.cms-media'), 'route' => 'cms.media.index', 'active' => ['cms.media.*'], 'can' => 'cms.media.manage'],
     ]];
     $websiteItems[] = ['label' => trans('main.blogs'), 'icon' => 'ti-article', 'active' => ['blog.*'], 'children' => [
-        ['label' => trans('main.blog-posts'), 'route' => 'blog.posts.index', 'active' => ['blog.posts.*']],
-        ['label' => trans('main.blog-categories'), 'route' => 'blog.categories.index', 'active' => ['blog.categories.*']],
+        ['label' => trans('main.blog-posts'), 'route' => 'blog.posts.index', 'active' => ['blog.posts.*'], 'can' => 'blogs.view'],
+        ['label' => trans('main.blog-categories'), 'route' => 'blog.categories.index', 'active' => ['blog.categories.*'], 'can' => 'blog_categories.view'],
     ]];
 
     $menu = [
         ['title' => trans('main.sb_main'), 'items' => [
-            ['label' => trans('admin.dashboard'), 'icon' => 'ti-layout-dashboard', 'route' => 'admin.dashboard', 'active' => ['admin.dashboard']],
-            ['label' => trans('main.clinics'), 'icon' => 'ti-building-hospital', 'route' => 'clinics', 'active' => ['clinics', 'clinic-details', 'doctor-details', 'doctor-seo-form', 'app-types']],
-            ['label' => trans('admin.reception.appointments_list'), 'icon' => 'ti-calendar-event', 'route' => 'appointments-list', 'active' => ['appointments-list']],
-            ['label' => trans('admin.patient_messages'), 'icon' => 'ti-messages', 'route' => 'reception.patient-messages', 'active' => ['reception.patient-messages']],
-            ['label' => trans('main.emergency_hospitals'), 'icon' => 'ti-emergency-bed', 'route' => 'emergency-hospitals.index', 'active' => ['emergency-hospitals.*']],
-            ['label' => trans('admin.Notifications'), 'icon' => 'ti-bell', 'route' => 'notificationsList.index', 'active' => ['notificationsList.*']],
+            ['label' => trans('admin.dashboard'), 'icon' => 'ti-layout-dashboard', 'route' => 'admin.dashboard', 'active' => ['admin.dashboard'], 'can' => 'dashboards.access.platform'],
+            // Menu visibility uses the .view permission (not .manage) so unchecking View hides the module.
+            ['label' => trans('main.clinics'), 'icon' => 'ti-building-hospital', 'route' => 'clinics', 'active' => ['clinics', 'clinic-details', 'doctor-details', 'doctor-seo-form', 'app-types'], 'can' => 'clinics.view'],
+            ['label' => trans('admin.reception.appointments_list'), 'icon' => 'ti-calendar-event', 'route' => 'appointments-list', 'active' => ['appointments-list'], 'can' => 'appointments.view'],
+            ['label' => trans('admin.patient_messages'), 'icon' => 'ti-messages', 'route' => 'reception.patient-messages', 'active' => ['reception.patient-messages'], 'can' => 'patient_messages.view'],
+            ['label' => trans('main.emergency_hospitals'), 'icon' => 'ti-emergency-bed', 'route' => 'emergency-hospitals.index', 'active' => ['emergency-hospitals.*'], 'can' => 'emergency_hospitals.view'],
+            ['label' => trans('admin.Notifications'), 'icon' => 'ti-bell', 'route' => 'notificationsList.index', 'active' => ['notificationsList.*'], 'can' => 'notifications.view'],
+            ['label' => trans('activity_logs.title'), 'icon' => 'ti-history', 'route' => 'activity-logs.index', 'active' => ['activity-logs.*'], 'can' => 'activity_logs.view_all'],
         ]],
+    ];
+
+    if ($isSuperAdmin) {
+        $menu[] = [
+            'title' => trans('main.sb_access'),
+            'items' => [
+                ['label' => trans('authz.platform_admins'), 'icon' => 'ti-users', 'route' => 'users', 'active' => ['users', 'users.create', 'users.store', 'edit-user'], 'can' => 'platform_admins.view'],
+                ['label' => trans('authz.platform_roles'), 'icon' => 'ti-shield-lock', 'route' => 'roles.index', 'active' => ['roles.*'], 'can' => 'roles.view'],
+            ],
+        ];
+    }
+
+    if ($isClinicAdmin) {
+        $menu[] = [
+            'title' => trans('main.sb_access'),
+            'items' => [
+                ['label' => trans('authz.clinic_staff'), 'icon' => 'ti-users', 'route' => 'clinic.staff.index', 'active' => ['clinic.staff.*'], 'can' => 'staff.view'],
+                ['label' => trans('authz.clinic_roles'), 'icon' => 'ti-shield-lock', 'route' => 'clinic.roles.index', 'active' => ['clinic.roles.*'], 'can' => 'roles.view'],
+                ['label' => trans('activity_logs.title'), 'icon' => 'ti-history', 'route' => 'clinic.activity-logs.index', 'active' => ['clinic.activity-logs.*'], 'can' => 'activity_logs.view'],
+            ],
+        ];
+    }
+
+    $menu = array_merge($menu, [
         ['title' => trans('main.sb_marketing'), 'items' => [
             ['label' => trans('main.deals'), 'icon' => 'ti-discount-2', 'active' => ['deals.*', 'deals-financial.*'], 'children' => [
-                ['label' => trans('main.deals'), 'route' => 'deals.index', 'active' => ['deals.*']],
-                ['label' => trans('main.deals_financial'), 'route' => 'deals-financial.index', 'active' => ['deals-financial.*']],
+                ['label' => trans('main.deals'), 'route' => 'deals.index', 'active' => ['deals.*'], 'can' => 'deals.view'],
+                ['label' => trans('main.deals_financial'), 'route' => 'deals-financial.index', 'active' => ['deals-financial.*'], 'can' => 'deals_financial.view'],
             ]],
             ['label' => trans('admin.points'), 'icon' => 'ti-gift', 'active' => ['loyalty-organizations*', 'loyalty-point-rules*', 'loyalty-coupons*', 'points-exchanges.*'], 'children' => [
-                ['label' => trans('main.loyalty_organizations'), 'route' => 'loyalty-organizations', 'active' => ['loyalty-organizations*']],
-                ['label' => trans('main.loyalty_point_rules'), 'route' => 'loyalty-point-rules', 'active' => ['loyalty-point-rules*']],
-                ['label' => trans('main.loyalty_coupons'), 'route' => 'loyalty-coupons', 'active' => ['loyalty-coupons*']],
-                ['label' => trans('main.points_exchanges'), 'route' => 'points-exchanges.index', 'active' => ['points-exchanges.*']],
+                ['label' => trans('main.loyalty_organizations'), 'route' => 'loyalty-organizations', 'active' => ['loyalty-organizations*'], 'can' => 'loyalty_organizations.view'],
+                ['label' => trans('main.loyalty_point_rules'), 'route' => 'loyalty-point-rules', 'active' => ['loyalty-point-rules*'], 'can' => 'loyalty_point_rules.view'],
+                ['label' => trans('main.loyalty_coupons'), 'route' => 'loyalty-coupons', 'active' => ['loyalty-coupons*'], 'can' => 'loyalty_coupons.view'],
+                ['label' => trans('main.points_exchanges'), 'route' => 'points-exchanges.index', 'active' => ['points-exchanges.*'], 'can' => 'points_exchanges.view'],
             ]],
         ]],
         ['title' => trans('main.reports'), 'items' => [
@@ -71,21 +160,23 @@
         ]],
         ['title' => trans('main.sb_support'), 'items' => [
             ['label' => trans('main.Complaints Box'), 'icon' => 'ti-message-report', 'route' => 'complains-box', 'active' => ['complains-box'],
-             'badge' => $unrepliedComplaintsCount ?? 0, 'badgeTone' => 'warning'],
+             'badge' => $unrepliedComplaintsCount ?? 0, 'badgeTone' => 'warning', 'can' => 'complaints.view'],
             ['label' => trans('main.contact_us'), 'icon' => 'ti-mail', 'route' => 'contact-us.index', 'active' => ['contact-us.*'],
-             'badge' => $unreadContactUsCount ?? 0, 'badgeTone' => 'danger'],
-            ['label' => trans('main.demo-request'), 'icon' => 'ti-presentation', 'route' => 'demo-requests.index', 'active' => ['demo-requests.*']],
-            ['label' => trans('main.notification_recipients'), 'icon' => 'ti-user-share', 'route' => 'notification-recipients.index', 'active' => ['notification-recipients.*']],
+             'badge' => $unreadContactUsCount ?? 0, 'badgeTone' => 'danger', 'can' => 'contact_us.view'],
+            ['label' => trans('main.demo-request'), 'icon' => 'ti-presentation', 'route' => 'demo-requests.index', 'active' => ['demo-requests.*'], 'can' => 'demo_requests.view'],
+            ['label' => trans('main.notification_recipients'), 'icon' => 'ti-user-share', 'route' => 'notification-recipients.index', 'active' => ['notification-recipients.*'], 'can' => 'notification_recipients.view'],
         ]],
         ['title' => trans('main.sb_website'), 'items' => $websiteItems],
         ['title' => trans('main.sb_settings'), 'items' => [
             ['label' => trans('admin.setting'), 'icon' => 'ti-settings', 'active' => ['main-specialties', 'SubSpecialties', 'main-specialty-seo-form', 'cities', 'packages.*'], 'children' => [
-                ['label' => trans('admin.specialties'), 'route' => 'main-specialties', 'active' => ['main-specialties', 'SubSpecialties', 'main-specialty-seo-form']],
-                ['label' => trans('admin.cities'), 'route' => 'cities', 'active' => ['cities']],
-                ['label' => trans('main.packages'), 'route' => 'packages.index', 'active' => ['packages.*']],
+                ['label' => trans('admin.specialties'), 'route' => 'main-specialties', 'active' => ['main-specialties', 'SubSpecialties', 'main-specialty-seo-form'], 'can' => 'specialties.view'],
+                ['label' => trans('admin.cities'), 'route' => 'cities', 'active' => ['cities'], 'can' => 'cities.view'],
+                ['label' => trans('main.packages'), 'route' => 'packages.index', 'active' => ['packages.*'], 'can' => 'packages.view'],
             ]],
         ]],
-    ];
+    ]);
+
+    $menu = $filterMenuByPermissions($menu);
 @endphp
 
 <!-- Sidenav Menu Start -->

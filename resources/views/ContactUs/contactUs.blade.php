@@ -138,6 +138,73 @@
             padding: 10px 13px;
             font-size: 15px;
         }
+
+        .messages-empty {
+            align-items: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            min-height: 340px;
+            padding: 48px 24px;
+            text-align: center;
+        }
+
+        .messages-empty-visual {
+            position: relative;
+            margin-bottom: 22px;
+        }
+
+        .messages-empty-icon {
+            align-items: center;
+            background: linear-gradient(160deg, rgba(0, 158, 251, 0.14), rgba(0, 211, 199, 0.1));
+            border: 1px solid rgba(0, 158, 251, 0.18);
+            border-radius: 24px;
+            color: #009efb;
+            display: inline-flex;
+            font-size: 30px;
+            height: 88px;
+            justify-content: center;
+            width: 88px;
+        }
+
+        .messages-empty-dot {
+            background: #00d3c7;
+            border: 3px solid #fff;
+            border-radius: 50%;
+            height: 14px;
+            position: absolute;
+            right: -2px;
+            top: -2px;
+            width: 14px;
+        }
+
+        html[dir="rtl"] .messages-empty-dot {
+            left: -2px;
+            right: auto;
+        }
+
+        .messages-empty h4 {
+            color: #1f2a44;
+            font-size: 22px;
+            font-weight: 800;
+            margin-bottom: 8px;
+        }
+
+        .messages-empty p {
+            color: #6b778c;
+            font-size: 15px;
+            line-height: 1.7;
+            margin: 0 auto;
+            max-width: 420px;
+        }
+
+        .messages-empty-meta {
+            color: #94a3b8;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.02em;
+            margin-top: 18px;
+        }
     </style>
 
     <!-- Right sidebar Ends-->
@@ -387,8 +454,23 @@
                             </div>
                             {{ $messages->links() }}
                         @else
-
-                            <h4 class="text-center" style="color: #ff0000">{{ trans('admin.no_data') }} </h4>
+                            <div class="card-body">
+                                <div class="messages-empty" role="status" aria-live="polite">
+                                    <div class="messages-empty-visual">
+                                        <div class="messages-empty-icon">
+                                            <i class="fa-regular {{ $isPatientMessages ? 'fa-comments' : 'fa-inbox' }}"></i>
+                                        </div>
+                                        <span class="messages-empty-dot" aria-hidden="true"></span>
+                                    </div>
+                                    <h4>{{ $isPatientMessages ? trans('admin.no_messages_yet') : trans('admin.no_data') }}</h4>
+                                    <p>
+                                        {{ $isPatientMessages
+                                            ? trans('admin.patient_messages_empty')
+                                            : trans('admin.complaints_box_empty') }}
+                                    </p>
+                                    <div class="messages-empty-meta">{{ $pageTitle }} · 0</div>
+                                </div>
+                            </div>
                         @endif
 
                     </div>

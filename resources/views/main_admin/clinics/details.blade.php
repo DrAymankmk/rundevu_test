@@ -1,5 +1,22 @@
 <?php $page = 'patient-details'; ?>
 @extends('layout_new.mainlayout')
+
+@push('styles')
+    <style>
+        .clinic-stats .clinic-kpi { border: 1px solid #EEF0F6; border-radius: 14px; box-shadow: 0 1px 2px rgba(16, 24, 40, .04); }
+        .clinic-stats .clinic-kpi-label { color: #6B7280; font-size: 13px; }
+        .clinic-stats .clinic-kpi-value { font-size: 1.45rem; font-weight: 800; color: #111827; line-height: 1.2; margin: 0; }
+        .clinic-stats .clinic-kpi-sub { font-size: 12px; color: #8A94A6; margin-top: .35rem; }
+        .clinic-stats .clinic-kpi-icon { width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--tone-bg, #EEF0FF); color: var(--tone, #2E37A4); font-size: 20px; flex-shrink: 0; }
+        .clinic-stats .adm-tone-primary { --tone: #2E37A4; --tone-bg: #EEF0FF; }
+        .clinic-stats .adm-tone-success { --tone: #16A34A; --tone-bg: #EAF8EF; }
+        .clinic-stats .adm-tone-info { --tone: #0284C7; --tone-bg: #E6F5FC; }
+        .clinic-stats .adm-tone-warning { --tone: #D97706; --tone-bg: #FEF5E6; }
+        .clinic-stats .adm-tone-danger { --tone: #DC2626; --tone-bg: #FDECEC; }
+        .clinic-stats .adm-tone-purple { --tone: #7C3AED; --tone-bg: #F3EDFF; }
+    </style>
+@endpush
+
 @section('content')
 
     <!-- ========================
@@ -16,6 +33,46 @@
                 <h6 class="fw-bold mb-0 d-flex align-items-center"> <a href="{{route('clinics')}}" class="text-dark"> <i class="ti ti-chevron-left me-1"></i>{{ trans('main.clinics') }}</a></h6>
             </div>
             <!-- page header end -->
+
+            @php
+                $fmt = fn ($v) => number_format((float) $v);
+                $clinicKpis = [
+                    ['icon' => 'ti-stethoscope', 'tone' => 'info', 'label' => trans('main.dash_total_doctors'), 'value' => $fmt($stats['doctors'] ?? 0), 'sub' => ($stats['receptionists'] ?? 0) . ' ' . trans('admin.receptionists')],
+                    ['icon' => 'ti-users', 'tone' => 'success', 'label' => trans('main.dash_total_patients'), 'value' => $fmt($stats['patients'] ?? 0), 'sub' => null],
+                    ['icon' => 'ti-calendar-event', 'tone' => 'purple', 'label' => trans('main.dash_total_appointments'), 'value' => $fmt($stats['appointments'] ?? 0), 'sub' => trans('main.dash_today_appointments') . ': ' . $fmt($stats['today_appointments'] ?? 0)],
+                    ['icon' => 'ti-calendar-check', 'tone' => 'primary', 'label' => trans('main.doctor_details.reservations_done'), 'value' => $fmt($stats['completed_appointments'] ?? 0), 'sub' => null],
+                    ['icon' => 'ti-building', 'tone' => 'info', 'label' => trans('main.no.branches'), 'value' => $fmt($stats['branches'] ?? 0), 'sub' => ($stats['specialties'] ?? 0) . ' ' . trans('admin.specialties')],
+                    ['icon' => 'ti-discount-2', 'tone' => 'warning', 'label' => trans('admin.offers'), 'value' => $fmt($stats['offers'] ?? 0), 'sub' => null],
+                    ['icon' => 'ti-star', 'tone' => 'warning', 'label' => trans('main.dash_avg_rating'), 'value' => ($stats['avg_rating'] ?? 0) . ' / 5', 'sub' => $fmt($stats['ratings_count'] ?? 0) . ' ' . trans('main.dash_ratings')],
+                    ['icon' => 'ti-message-report', 'tone' => 'danger', 'label' => trans('main.dash_complaints'), 'value' => $fmt($stats['complaints'] ?? 0), 'sub' => $fmt($stats['points'] ?? 0) . ' ' . trans('main.clinic_points')],
+                ];
+            @endphp
+
+            <div class="clinic-stats mb-4">
+                <div class="d-flex align-items-center justify-content-between mb-3">
+                    <h5 class="fw-bold mb-0"><i class="ti ti-chart-bar me-1"></i>@lang('main.statistics')</h5>
+                </div>
+                <div class="row g-3">
+                    @foreach($clinicKpis as $kpi)
+                        <div class="col-6 col-md-4 col-xl-3">
+                            <div class="card clinic-kpi adm-tone-{{ $kpi['tone'] }} h-100 mb-0">
+                                <div class="card-body">
+                                    <div class="d-flex align-items-start justify-content-between gap-2">
+                                        <div>
+                                            <p class="clinic-kpi-label mb-1">{{ $kpi['label'] }}</p>
+                                            <h4 class="clinic-kpi-value">{{ $kpi['value'] }}</h4>
+                                            @if(!empty($kpi['sub']))
+                                                <p class="clinic-kpi-sub mb-0">{{ $kpi['sub'] }}</p>
+                                            @endif
+                                        </div>
+                                        <span class="clinic-kpi-icon"><i class="ti {{ $kpi['icon'] }}"></i></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
 
             <!-- card start -->
             <div class="card">

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\AdminPanel;
 
 use App\Http\Controllers\Controller;
+use App\Services\Activity\ActivityLogger;
 use App\Services\ClinicModuleService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -28,6 +29,7 @@ class LoginController extends Controller
             Session::put('permission', Auth::user());
             if ((Auth::user()->status == 0)) {
                 session()->flash('failed',trans('messages.auth.account_suspended'));
+                Auth::logout();
                 return redirect()->back();
             }
 
@@ -39,12 +41,29 @@ class LoginController extends Controller
                 Session::put('permission', Auth::user()->fresh());
             }
 
+            app(ActivityLogger::class)->log(
+                'auth.login',
+                'auth',
+                null,
+                Auth::user(),
+                ['email' => $request->email]
+            );
+
             $redirectRoute = $modules->loginRedirectRoute(Auth::user());
             Session::put('enabled_modules', $modules->getEnabledModules(Auth::user()));
 
             return redirect()->route($redirectRoute);
 
         } else {
+            app(ActivityLogger::class)->log(
+                'auth.login_failed',
+                'auth',
+                null,
+                null,
+                ['email' => $request->email],
+                null,
+                null
+            );
             session()->flash('failed', trans('messages.auth.login_message_failed'));
             return redirect()->back();
         }
@@ -53,6 +72,15 @@ class LoginController extends Controller
     // logout
     public function logout()
     {
+        if (Auth::check()) {
+            app(ActivityLogger::class)->log(
+                'auth.logout',
+                'auth',
+                null,
+                Auth::user()
+            );
+        }
+
         Auth::logout();
         Session::forget('frontSession');
         Session::invalidate();

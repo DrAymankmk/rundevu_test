@@ -3,70 +3,175 @@
 namespace App\Http\Controllers\AdminPanel\MainAdmin;
 
 use App\Http\Controllers\Controller;
-use App\Models\City;
-use App\Models\User;
+use App\Models\Clinic;
+use App\Models\Role;
+use App\Support\AppType as AppTypeId;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UsersController extends Controller
 {
-    // get users
-    function index(Request $request)
+    protected function adminsQuery()
     {
-        $query = User::latest();
-        if ($request->date_from && $request->date_to) {
-            $query->whereBetween('created_at', [$request->date_from, $request->date_to]);
-        }
+        return Clinic::query()
+            ->where('app_type', AppTypeId::PLATFORM_ADMIN)
+            ->with('roles')
+            ->latest();
+    }
 
-        if ($request->q) {
-            $query->where(function ($q) use ($request) {
-                $q->where('name', 'like', '%' . $request->q . '%')
-                    ->orWhere('ID_Number', 'like', '%' . $request->q . '%')
-                    ->orWhere('phone', 'like', '%' . $request->q . '%');
+    protected function platformRoles()
+    {
+        // Only roles meant for platform administrators (not clinic staff templates).
+        return Role::global()
+            ->where('status', 1)
+            ->where(function ($q) {
+                $q->where('name', 'super_admin')
+                    ->orWhere('is_system', 0);
+            })
+            ->orderBy('name')
+            ->get();
+    }
+
+    protected function adminFieldAttributes(): array
+    {
+        return [
+            'name' => __('admin.Name'),
+            'email' => __('admin.email'),
+            'phone' => __('admin.phone'),
+            'password' => __('admin.password'),
+            'role' => __('admin.Role'),
+            'status' => __('admin.Status'),
+        ];
+    }
+
+    public function index(Request $request)
+    {
+        $query = $this->adminsQuery();
+
+        if ($request->filled('q')) {
+            $q = $request->q;
+            $query->where(function ($builder) use ($q) {
+                $builder->where('name', 'like', "%{$q}%")
+                    ->orWhere('email', 'like', "%{$q}%")
+                    ->orWhere('phone', 'like', "%{$q}%");
             });
         }
-        $users = $query->paginate(20);
-        $cities = City::latest()->get();
-        return view('main_admin.users', compact('users','cities'));
+
+        if ($request->filled('status') && in_array((string) $request->status, ['0', '1'], true)) {
+            $query->where('status', (int) $request->status);
+        }
+
+        $users = $query->paginate(20)->withQueryString();
+        $roles = $this->platformRoles();
+
+        return view('main_admin.admins.index', compact('users', 'roles'));
     }
 
-    function edit_user($id)
+    public function create()
     {
-        $user = User::findOrFail($id);
-        $cities = City::where('status',1)->latest()->get();
-        $nameWithoutHyphens = str_replace('-', ' ', $user->name); // Replace hyphens with spaces
-        $nameParts = explode(' ', $nameWithoutHyphens); // Split the name into parts
-        return view('main_admin.edit_user', compact('user','cities','nameParts'));
+        $roles = $this->platformRoles();
+
+        return view('main_admin.admins.create', compact('roles'));
     }
 
+    public function store(Request $request)
+    {
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'email' => 'required|email|max:255|unique:clinics,email',
+            'phone' => 'nullable|string|max:50',
+            'password' => 'required|string|min:6',
+            'role' => 'required|string',
+            'status' => 'required|in:1,0',
+        ], [], $this->adminFieldAttributes());
+
+        $role = Role::global()->where('name', $request->role)->first();
+        abort_unless($role, 422);
+
+        $admin = Clinic::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'phone' => $request->phone,
+            'password' => Hash::make($request->password),
+            'app_type' => AppTypeId::PLATFORM_ADMIN,
+            'parent_id' => null,
+            'status' => (int) $request->status,
+        ]);
+
+        $admin->syncPrimaryRole($request->role);
+
+        return redirect()->route('users')->with('success', trans('messages.Added'));
+    }
+
+    public function edit_user($id)
+    {
+        $user = $this->adminsQuery()->where('id', $id)->firstOrFail();
+        $roles = $this->platformRoles();
+
+        return view('main_admin.admins.edit', compact('user', 'roles'));
+    }
 
     public function update_user($id, Request $request)
     {
-        $edit_user = User::where('id', $id)->first();
-        $data = $request->all();
-        $data['name'] = $request->name . "-" . $request->father_name . "-" . $request->Grandfather_name . "-" . $request->family_name;
-        $edit_user->update($data);
-        session()->flash('success', trans('messages.updated'));
-        return redirect()->back();
+        $user = $this->adminsQuery()->where('id', $id)->firstOrFail();
+
+        $request->validate([
+            'name' => 'required|string|max:191',
+            'email' => ['required', 'email', 'max:255', Rule::unique('clinics', 'email')->ignore($user->id)],
+            'phone' => 'nullable|string|max:50',
+            'password' => 'nullable|string|min:6',
+            'role' => 'required|string',
+            'status' => 'required|in:1,0',
+        ], [], $this->adminFieldAttributes());
+
+        $role = Role::global()->where('name', $request->role)->first();
+        abort_unless($role, 422);
+
+        $user->name = $request->name;
+        $user->email = $request->email;
+        $user->phone = $request->phone;
+        $user->status = (int) $request->status;
+        if ($request->filled('password')) {
+            $user->password = Hash::make($request->password);
+        }
+        $user->save();
+
+        $user->syncPrimaryRole($request->role);
+
+        return redirect()->route('users')->with('success', trans('messages.updated'));
     }
 
-
-    // delete user
-    function destroy_user($id)
+    public function destroy_user($id)
     {
-        $user = User::where('id', $id)->first();
+        $user = $this->adminsQuery()->where('id', $id)->firstOrFail();
+
+        if ((int) auth()->id() === (int) $user->id) {
+            return redirect()->back()->withErrors(['user' => __('authz.cannot_delete_self')]);
+        }
+
+        $user->syncRoles([]);
         $user->delete();
+
         session()->flash('success', trans('messages.deleted'));
-        return redirect()->back();
+
+        return redirect()->route('users');
     }
 
-    function delete_user($id)
+    public function delete_user($id)
     {
-        $user = User::find($id);
-        if (!$user) {
-                return response()->json(['status' => false, 'message' => 'المريض غير موجود'], 404);
-            }
-            // تنفيذ الحذف
+        $user = $this->adminsQuery()->where('id', $id)->first();
+        if (! $user) {
+            return response()->json(['status' => false, 'message' => __('authz.admin_not_found')], 404);
+        }
+
+        if ((int) auth()->id() === (int) $user->id) {
+            return response()->json(['status' => false, 'message' => __('authz.cannot_delete_self')], 422);
+        }
+
+        $user->syncRoles([]);
         $user->delete();
-            return response()->json(['status' => true, 'message' => trans('messages.deleted')]);
+
+        return response()->json(['status' => true, 'message' => trans('messages.deleted')]);
     }
 }

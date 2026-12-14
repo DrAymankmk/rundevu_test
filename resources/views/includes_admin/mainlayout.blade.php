@@ -13,101 +13,184 @@
             --randevou-border: #e8edf7;
             --randevou-shadow: rgba(53, 87, 168, 0.12);
         }
-        body.app-type-2 .sidebar,
         body.app-type-1 .sidebar,
-        body.app-type-7 .sidebar {
+        body.app-type-2 .sidebar,
+        body.app-type-7 .sidebar,
+        body.app-type-11 .sidebar {
+            width: 250px !important;
             background: linear-gradient(180deg, #dce6f5 0%, #c8d6eb 40%, #b8c9e0 100%) !important;
             border-right: 1px solid rgba(53, 87, 168, 0.12) !important;
             box-shadow: 2px 0 20px rgba(53, 87, 168, 0.1) !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu li a,
+        [dir="rtl"] body.app-type-1 .sidebar,
+        [dir="rtl"] body.app-type-2 .sidebar,
+        [dir="rtl"] body.app-type-7 .sidebar,
+        [dir="rtl"] body.app-type-11 .sidebar {
+            border-right: 0 !important;
+            border-left: 1px solid rgba(53, 87, 168, 0.12) !important;
+            box-shadow: -2px 0 20px rgba(53, 87, 168, 0.1) !important;
+        }
+
+        /* Sidebar scrollbar — visible brand color; left edge in Arabic (RTL) */
+        .sidebar .slimScrollDiv {
+            width: 100% !important;
+        }
+        .sidebar .slimScrollBar {
+            background: #2E37A4 !important;
+            opacity: 0.55 !important;
+            width: 8px !important;
+            border-radius: 8px !important;
+            z-index: 100 !important;
+        }
+        .sidebar .slimScrollRail {
+            background: rgba(46, 55, 164, 0.14) !important;
+            opacity: 1 !important;
+            width: 8px !important;
+            border-radius: 8px !important;
+            z-index: 99 !important;
+        }
+        [dir="ltr"] .sidebar .slimScrollBar,
+        [dir="ltr"] .sidebar .slimScrollRail {
+            right: 2px !important;
+            left: auto !important;
+        }
+        [dir="rtl"] .sidebar .slimScrollBar,
+        [dir="rtl"] .sidebar .slimScrollRail {
+            left: 2px !important;
+            right: auto !important;
+        }
         body.app-type-1 .sidebar .sidebar-menu li a,
-        body.app-type-7 .sidebar .sidebar-menu li a {
+        body.app-type-2 .sidebar .sidebar-menu li a,
+        body.app-type-7 .sidebar .sidebar-menu li a,
+        body.app-type-11 .sidebar .sidebar-menu li a {
             color: #2d3748 !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu li a:hover,
         body.app-type-1 .sidebar .sidebar-menu li a:hover,
-        body.app-type-7 .sidebar .sidebar-menu li a:hover {
+        body.app-type-2 .sidebar .sidebar-menu li a:hover,
+        body.app-type-7 .sidebar .sidebar-menu li a:hover,
+        body.app-type-11 .sidebar .sidebar-menu li a:hover {
             color: #2E37A4 !important;
             background: rgba(46, 55, 164, 0.08) !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.is-current,
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.active,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a.is-current,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a.active,
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.is-current,
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.active,
         body.app-type-7 .sidebar .sidebar-menu > ul > li > a.is-current,
-        body.app-type-7 .sidebar .sidebar-menu > ul > li > a.active {
+        body.app-type-7 .sidebar .sidebar-menu > ul > li > a.active,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a.is-current,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a.active {
             background: rgba(46, 55, 164, 0.12) !important;
             color: #2E37A4 !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.is-current .clinic-admin-menu-icon,
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.active .clinic-admin-menu-icon,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a.is-current .clinic-admin-menu-icon,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a.active .clinic-admin-menu-icon,
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.is-current .clinic-admin-menu-icon,
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.active .clinic-admin-menu-icon,
         body.app-type-7 .sidebar .sidebar-menu > ul > li > a.is-current .clinic-admin-menu-icon,
-        body.app-type-7 .sidebar .sidebar-menu > ul > li > a.active .clinic-admin-menu-icon {
+        body.app-type-7 .sidebar .sidebar-menu > ul > li > a.active .clinic-admin-menu-icon,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a.is-current .clinic-admin-menu-icon,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a.active .clinic-admin-menu-icon {
             background: linear-gradient(135deg, #2E37A4, #3557a8) !important;
             color: #fff !important;
             box-shadow: 0 4px 12px rgba(46, 55, 164, 0.25) !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a:hover .clinic-admin-menu-icon,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a:hover .clinic-admin-menu-icon,
-        body.app-type-7 .sidebar .sidebar-menu > ul > li > a:hover .clinic-admin-menu-icon {
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a:hover .clinic-admin-menu-icon,
+        body.app-type-7 .sidebar .sidebar-menu > ul > li > a:hover .clinic-admin-menu-icon,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a:hover .clinic-admin-menu-icon {
             background: linear-gradient(135deg, #2E37A4, #3557a8) !important;
             color: #fff !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu .clinic-admin-menu-icon,
         body.app-type-1 .sidebar .sidebar-menu .clinic-admin-menu-icon,
-        body.app-type-7 .sidebar .sidebar-menu .clinic-admin-menu-icon {
+        body.app-type-2 .sidebar .sidebar-menu .clinic-admin-menu-icon,
+        body.app-type-7 .sidebar .sidebar-menu .clinic-admin-menu-icon,
+        body.app-type-11 .sidebar .sidebar-menu .clinic-admin-menu-icon {
             background: rgba(46, 55, 164, 0.1) !important;
             color: #2E37A4 !important;
             box-shadow: none !important;
         }
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.is-current::before,
-        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.active::before,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a.is-current::before,
         body.app-type-1 .sidebar .sidebar-menu > ul > li > a.active::before,
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.is-current::before,
+        body.app-type-2 .sidebar .sidebar-menu > ul > li > a.active::before,
         body.app-type-7 .sidebar .sidebar-menu > ul > li > a.is-current::before,
-        body.app-type-7 .sidebar .sidebar-menu > ul > li > a.active::before {
+        body.app-type-7 .sidebar .sidebar-menu > ul > li > a.active::before,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a.is-current::before,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li > a.active::before {
             background: linear-gradient(180deg, #2E37A4, #3557a8) !important;
             width: 4px !important;
         }
-        body.app-type-2 .logout-btn a,
         body.app-type-1 .logout-btn a,
-        body.app-type-7 .logout-btn a {
+        body.app-type-2 .logout-btn a,
+        body.app-type-7 .logout-btn a,
+        body.app-type-11 .logout-btn a {
             color: #2d3748 !important;
         }
-        body.app-type-2 .logout-btn a:hover,
         body.app-type-1 .logout-btn a:hover,
-        body.app-type-7 .logout-btn a:hover {
+        body.app-type-2 .logout-btn a:hover,
+        body.app-type-7 .logout-btn a:hover,
+        body.app-type-11 .logout-btn a:hover {
             color: #2E37A4 !important;
         }
-        body.app-type-2 .logout-btn a span.menu-side,
         body.app-type-1 .logout-btn a span.menu-side,
-        body.app-type-7 .logout-btn a span.menu-side {
+        body.app-type-2 .logout-btn a span.menu-side,
+        body.app-type-7 .logout-btn a span.menu-side,
+        body.app-type-11 .logout-btn a span.menu-side {
             background: rgba(46, 55, 164, 0.1) !important;
         }
-        body.app-type-2 .sidebar .menu-arrow:before,
         body.app-type-1 .sidebar .menu-arrow:before,
-        body.app-type-7 .sidebar .menu-arrow:before {
+        body.app-type-2 .sidebar .menu-arrow:before,
+        body.app-type-7 .sidebar .menu-arrow:before,
+        body.app-type-11 .sidebar .menu-arrow:before {
             color: rgba(46, 55, 164, 0.5) !important;
         }
-        body.app-type-2 .header .logo,
         body.app-type-1 .header .logo,
-        body.app-type-7 .header .logo {
+        body.app-type-2 .header .logo,
+        body.app-type-7 .header .logo,
+        body.app-type-11 .header .logo {
             background: linear-gradient(135deg, #dce6f5, #c8d6eb) !important;
             padding: 8px 16px !important;
             border-radius: 12px !important;
             border: 1px solid rgba(53, 87, 168, 0.12) !important;
             box-shadow: 0 2px 8px rgba(53, 87, 168, 0.08) !important;
         }
-        body.app-type-2 .header .logo span,
         body.app-type-1 .header .logo span,
-        body.app-type-7 .header .logo span {
+        body.app-type-2 .header .logo span,
+        body.app-type-7 .header .logo span,
+        body.app-type-11 .header .logo span {
             background: linear-gradient(135deg, #1a2a6c, #2E37A4) !important;
             -webkit-background-clip: text !important;
             -webkit-text-fill-color: transparent !important;
             font-weight: 800 !important;
+        }
+
+        body.app-type-1 .sidebar .clinic-nav-section,
+        body.app-type-2 .sidebar .clinic-nav-section,
+        body.app-type-7 .sidebar .clinic-nav-section,
+        body.app-type-11 .sidebar .clinic-nav-section {
+            list-style: none;
+            margin: 14px 12px 6px;
+            padding: 0 4px;
+            pointer-events: none;
+        }
+        body.app-type-1 .sidebar .clinic-nav-section span,
+        body.app-type-2 .sidebar .clinic-nav-section span,
+        body.app-type-7 .sidebar .clinic-nav-section span,
+        body.app-type-11 .sidebar .clinic-nav-section span {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: .04em;
+            text-transform: uppercase;
+            color: rgba(46, 55, 164, .55) !important;
+        }
+        body.app-type-1 .sidebar .sidebar-menu > ul > li.submenu > ul,
+        body.app-type-7 .sidebar .sidebar-menu > ul > li.submenu > ul,
+        body.app-type-11 .sidebar .sidebar-menu > ul > li.submenu > ul {
+            margin-inline-start: 18px;
+            border-inline-start: 1px dashed rgba(46, 55, 164, .18);
+            padding-inline-start: 8px;
         }
 
         .main-wrapper > .page-body {
@@ -174,13 +257,23 @@
             -webkit-font-smoothing: antialiased;
         }
 
-        .header.no-print {
+        .header.no-print,
+        .header.clean-admin-header {
+            position: fixed !important;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1039;
             height: 78px;
             padding: 0 28px !important;
             background: #fff;
             border-bottom: 1px solid var(--randevou-border);
             box-shadow: 0 4px 18px rgba(53, 87, 168, 0.06);
             gap: 20px;
+        }
+
+        .main-wrapper > .page-wrapper {
+            padding-top: 90px;
         }
 
         .header .logo {
@@ -928,50 +1021,92 @@
         }
 
         @media (max-width: 991.98px) {
-            .header.no-print {
-                height: 72px;
-                padding: 0 14px !important;
+            .header.no-print,
+            .header.clean-admin-header {
+                position: fixed !important;
+                top: 0;
+                left: 0;
+                right: 0;
+                height: 64px !important;
+                min-height: 64px !important;
+                padding: 0 12px !important;
                 gap: 8px;
+                display: flex !important;
+                align-items: center !important;
+                overflow: visible;
+                z-index: 1050 !important;
             }
 
-            .header .logo {
+            .header .logo,
+            body.app-type-1 .header .logo,
+            body.app-type-2 .header .logo,
+            body.app-type-7 .header .logo,
+            body.app-type-11 .header .logo {
                 min-width: 0;
-                max-width: 170px;
-                gap: 8px;
-                font-size: 18px;
+                max-width: min(46vw, 180px);
+                max-height: 44px !important;
+                height: 44px !important;
+                gap: 6px;
+                font-size: 15px;
                 overflow: hidden;
+                padding: 4px 8px !important;
+                border-radius: 10px !important;
+                box-sizing: border-box;
+                align-items: center;
             }
 
             .header .logo img {
-                width: 48px !important;
-                height: 38px !important;
+                width: 28px !important;
+                height: 28px !important;
                 flex: 0 0 auto;
+                border-radius: 6px !important;
             }
 
             .header .logo span {
                 overflow: hidden;
                 text-overflow: ellipsis;
+                white-space: nowrap;
+                max-width: 92px;
+                font-size: 14px !important;
+                line-height: 1.1 !important;
+            }
+
+            /* Kill theme absolute positioning that corrupts the flex header */
+            .header a.mobile_btn,
+            .header #mobile_btn,
+            .header .mobile-user-menu {
+                position: static !important;
+                top: auto !important;
+                left: auto !important;
+                right: auto !important;
+                float: none !important;
+                height: auto !important;
+                line-height: 1 !important;
+                width: auto !important;
+                padding: 0 !important;
             }
 
             .header #toggle_btn,
             .header #mobile_btn,
+            .header a.mobile_btn,
             .header .mobile-user-menu > a {
-                width: 42px;
-                height: 42px;
-                min-width: 42px;
+                width: 40px !important;
+                height: 40px !important;
+                min-width: 40px !important;
                 border-radius: 11px;
-                background: var(--randevou-primary-soft);
-                display: inline-flex;
+                background: var(--randevou-primary-soft) !important;
+                display: inline-flex !important;
                 align-items: center;
                 justify-content: center;
-                color: var(--randevou-primary);
-                margin: 0;
+                color: var(--randevou-primary) !important;
+                margin: 0 !important;
             }
 
             .header #toggle_btn img,
-            .header #mobile_btn img {
-                width: 20px;
-                height: 20px;
+            .header #mobile_btn img,
+            .header a.mobile_btn img {
+                width: 18px;
+                height: 18px;
             }
 
             .header #toggle_btn {
@@ -982,73 +1117,148 @@
                 display: none !important;
             }
 
-            .mobile-user-menu {
+            .header .mobile-user-menu {
                 display: inline-flex !important;
                 align-items: center;
                 flex: 0 0 auto;
+                color: inherit !important;
             }
 
             .mobile-user-menu .dropdown-toggle:after {
                 display: none;
             }
 
+            .header .mobile-language-switch {
+                display: inline-flex !important;
+                align-items: center;
+            }
+
             .sidebar {
-                width: min(82vw, 320px) !important;
-                max-width: 320px;
+                width: min(86vw, 300px) !important;
+                max-width: 300px;
+            }
+
+            .sidebar .sidebar-menu {
+                padding-bottom: 24px;
+            }
+
+            .sidebar .sidebar-menu > ul {
+                padding: 8px 0 12px;
             }
 
             .sidebar .sidebar-menu > ul > li > a {
-                min-height: 62px;
-                padding: 10px 18px;
-                gap: 12px;
+                min-height: 52px;
+                padding: 10px 14px;
+                gap: 10px;
+                margin: 2px 8px;
+                border-radius: 12px;
+                display: flex !important;
+                align-items: center;
             }
 
             .sidebar .sidebar-menu > ul > li > a span:last-child {
                 white-space: normal;
                 overflow-wrap: anywhere;
                 line-height: 1.35;
+                font-size: 14px;
             }
 
             .sidebar .sidebar-menu .clinic-admin-menu-icon {
-                width: 40px;
-                height: 40px;
-                min-width: 40px;
-                margin-inline-end: 10px;
+                width: 36px;
+                height: 36px;
+                min-width: 36px;
+                margin-inline-end: 8px;
+            }
+
+            .sidebar .sidebar-menu .clinic-admin-menu-icon i {
+                font-size: 16px;
+            }
+
+            .sidebar .clinic-nav-section {
+                margin: 12px 14px 4px !important;
+            }
+
+            .sidebar .clinic-nav-section span {
+                font-size: 10px !important;
+            }
+
+            .sidebar .logout-btn {
+                position: sticky;
+                bottom: 0;
+                padding: 10px 8px 16px;
+                background: linear-gradient(180deg, transparent, rgba(220, 230, 245, 0.95) 30%);
+            }
+
+            .sidebar .logout-btn a {
+                display: flex !important;
+                align-items: center;
+                min-height: 52px;
+                margin: 0 8px;
+                padding: 10px 14px;
+                border-radius: 12px;
             }
 
             [dir="ltr"] .main-wrapper > .page-body,
-            [dir="rtl"] .main-wrapper > .page-body {
-                margin-left: 0;
-                margin-right: 0;
+            [dir="rtl"] .main-wrapper > .page-body,
+            [dir="ltr"] .main-wrapper > .page-wrapper,
+            [dir="rtl"] .main-wrapper > .page-wrapper {
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                left: auto !important;
+                right: auto !important;
             }
 
-            .main-wrapper > .page-body {
-                width: 100%;
-                padding: 88px 12px 20px;
+            .main-wrapper > .page-body,
+            .main-wrapper > .page-wrapper {
+                width: 100% !important;
+                padding: 72px 10px 16px !important;
+                max-width: 100%;
+                box-sizing: border-box !important;
+            }
+
+            .page-wrapper > .content {
+                padding: 12px 4px 20px !important;
+            }
+
+            .page-wrapper .card-body {
+                padding: 14px !important;
+            }
+
+            .page-wrapper .doctor-table-blk,
+            .page-wrapper .doctor-search-blk {
+                flex-wrap: wrap;
+                gap: 8px;
+            }
+
+            .page-wrapper .top-nav-search.table-search-blk {
+                flex: 1 1 100%;
                 max-width: 100%;
             }
 
-            /* ===== Mobile sidebar: hide off-screen properly in RTL & LTR ===== */
+            /* ===== Mobile sidebar drawer (LTR / RTL) ===== */
             .sidebar {
-                top: 78px !important;
+                position: fixed !important;
+                top: 64px !important;
                 border-radius: 0 !important;
                 box-shadow: 0 18px 38px rgba(15, 23, 42, 0.18) !important;
-                height: calc(100vh - 78px) !important;
+                height: calc(100vh - 64px) !important;
+                height: calc(100dvh - 64px) !important;
                 overflow-y: auto !important;
+                -webkit-overflow-scrolling: touch;
                 z-index: 1045 !important;
                 transition: transform .28s ease, margin .28s ease !important;
             }
             [dir="rtl"] .sidebar {
                 right: 0 !important;
                 left: auto !important;
-                margin-right: -100% !important;
+                margin-right: -110% !important;
                 margin-left: 0 !important;
                 transform: translateX(0) !important;
             }
             [dir="ltr"] .sidebar {
                 left: 0 !important;
                 right: auto !important;
-                margin-left: -100% !important;
+                margin-left: -110% !important;
                 margin-right: 0 !important;
                 transform: translateX(0) !important;
             }
@@ -1063,10 +1273,22 @@
                 margin-left: 0 !important;
             }
 
-            /* Dim overlay when sidebar is open on mobile */
+            /* Prevent theme from shoving page content when drawer opens */
+            .slide-nav .page-wrapper,
+            .slide-nav .page-body,
+            html.menu-opened .page-wrapper,
+            html.menu-opened .page-body {
+                left: auto !important;
+                right: auto !important;
+                margin-left: 0 !important;
+                margin-right: 0 !important;
+                transform: none !important;
+            }
+
             .sidebar-overlay {
                 position: fixed !important;
                 inset: 0 !important;
+                top: 64px !important;
                 background: rgba(15, 23, 42, 0.5) !important;
                 z-index: 1044 !important;
                 display: none !important;
@@ -1077,14 +1299,12 @@
                 display: block !important;
             }
 
-            /* Avoid body scroll while drawer is open */
             html.menu-opened,
             html.menu-opened body,
             body.menu-opened {
                 overflow: hidden !important;
             }
 
-            /* ===== Mobile: breadcrumb separator & wrapping ===== */
             .page-body .breadcrumb {
                 flex-wrap: wrap;
                 row-gap: 4px;
@@ -1111,24 +1331,16 @@
                 vertical-align: -2px;
             }
 
-            /* ===== Mobile: logo can show more text ===== */
-            .header .logo {
-                max-width: none;
-            }
-            .header .logo span {
-                white-space: nowrap;
-            }
-
-            /* ===== Mobile: keep mobile toggle visible ===== */
-            #mobile_btn {
+            #mobile_btn,
+            a.mobile_btn {
                 display: inline-flex !important;
             }
         }
 
         @media (max-width: 420px) {
             .header .logo {
-                max-width: none;
-                font-size: 15px;
+                max-width: 120px;
+                font-size: 14px;
             }
 
             .header .logo span {
@@ -1136,22 +1348,24 @@
             }
 
             .header .logo img {
-                width: 38px !important;
-                height: 32px !important;
+                width: 34px !important;
+                height: 28px !important;
             }
 
             .header #toggle_btn,
             .header #mobile_btn,
+            .header a.mobile_btn,
             .header .mobile-user-menu > a {
-                width: 38px;
-                height: 38px;
-                min-width: 38px;
+                width: 36px !important;
+                height: 36px !important;
+                min-width: 36px !important;
             }
 
             .header .mobile-language-switch .nav-link {
-                min-width: 52px;
-                height: 38px;
-                padding: 5px 7px !important;
+                min-width: 48px;
+                height: 36px;
+                padding: 4px 7px !important;
+                font-size: 11px;
             }
         }
     </style>

@@ -12,6 +12,8 @@ return [
     'complaints_box' => 'Complaints Box',
     'patient_messages' => 'Patient Messages',
     'patient_message' => 'Message',
+    'patient_messages_empty' => 'When patients send a message from the app, it will show up here for you to review and reply.',
+    'complaints_box_empty' => 'No complaints yet. New complaints will appear here when patients submit them.',
     'add_posts' => 'Add Posts',
     'attendance_register' => 'Attendance Register',
     'Manage facility data' => 'profile',
@@ -1166,5 +1168,17 @@ return [
     'enter_doctor_bio_en' => 'Enter short bio English',
 
     'address_en' => 'Address With English',
+
+    'Permissions updated successfully' => 'Permissions updated successfully',
+
+    'notification_type' => 'Notification type',
+    'notification_type_all' => 'All types',
+    'notification_type_message' => 'Messages',
+    'notification_type_booking_confirmed' => 'Confirmed bookings',
+    'notification_type_booking_pending' => 'Bookings needing confirmation',
+    'notification_type_booking_unscheduled' => 'Unscheduled booking requests',
+    'notification_type_complaint' => 'Complaints',
+    'notification_type_general' => 'General',
+    'select_notification_type' => 'Select type',
 
 ];
