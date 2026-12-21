@@ -15,4 +15,13 @@ class DemoRequestController extends Controller
 
         return view('main_admin.demoRequests.index', compact('demoRequests'));
     }
+
+    public function destroy($id)
+    {
+        DemoRequest::findOrFail($id)->delete();
+
+        session()->flash('success', trans('messages.deleted'));
+
+        return redirect()->route('demo-requests.index');
+    }
 }

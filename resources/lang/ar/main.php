@@ -363,6 +363,7 @@ return [
     'subscription' => 'الاشتراك',
 	'book_demo_submit' => 'إرسال الطلب',
     'book_demo_success' => 'شكراً لك. سنتواصل معك قريباً.',
+    'book_demo_no_links_or_code' => 'غير مسموح بإدخال روابط أو أكواد. يرجى إدخال نص عادي فقط.',
     'pricing_plan' => 'خطط الأسعار',
     'transparent' => 'شفاف',
     'pricing_plans' => 'خطط الأسعار',

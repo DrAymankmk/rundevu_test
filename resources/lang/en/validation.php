@@ -160,6 +160,7 @@ return [
 
     'attributes' => [
         'name' => 'Name',
+        'clinic_name' => 'Clinic Name',
         'email' => 'Email',
         'phone' => 'Phone',
         'password' => 'Password',

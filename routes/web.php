@@ -1538,7 +1538,10 @@ Route::group(["middleware" => ["auth", "account.active", "setlocale", "log.activ
         });
 
         Route::middleware('permission:demo_requests.view')->group(function () {
-            Route::resource('demo-requests', 'DemoRequestController');
+            Route::get('demo-requests', 'DemoRequestController@index')->name('demo-requests.index');
+        });
+        Route::middleware('permission:demo_requests.delete')->group(function () {
+            Route::delete('demo-requests/{id}', 'DemoRequestController@destroy')->name('demo-requests.destroy');
         });
 
         Route::middleware('permission:emergency_hospitals.view')->group(function () {

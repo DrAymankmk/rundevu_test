@@ -74,16 +74,15 @@ body.book-demo-modal-open .modal-backdrop {
 							maxlength="50"
 							placeholder="{{ __('main.phone_number') }}">
 					</div>
-					@if ($errors->getBag('bookDemo')->isNotEmpty())
-					<div class="alert alert-danger mt-3 mb-0" role="alert">
-						<ul class="mb-0 ps-3">
+					<div class="alert alert-danger mt-3 mb-0 {{ $errors->getBag('bookDemo')->isNotEmpty() ? '' : 'd-none' }}"
+						id="bookDemoError" role="alert">
+						<ul class="mb-0 ps-3" id="bookDemoErrorList">
 							@foreach ($errors->getBag('bookDemo')->all() as
 							$err)
 							<li>{{ $err }}</li>
 							@endforeach
 						</ul>
 					</div>
-					@endif
 				</div>
 				<div class="modal-footer border-0 pt-0">
 					<button type="button"
@@ -162,8 +161,96 @@ document.addEventListener('DOMContentLoaded', function() {
 	});
 
 	var form = document.getElementById('bookDemoForm');
+	var errorBox = document.getElementById('bookDemoError');
+	var errorList = document.getElementById('bookDemoErrorList');
+	var noLinksOrCodeMessage = @json(__('main.book_demo_no_links_or_code'));
+
+	function decodeEntities(value) {
+		var textarea = document.createElement('textarea');
+		textarea.innerHTML = value;
+		return textarea.value;
+	}
+
+	function looksLikeCode(value) {
+		return /<\s*\/?\s*[a-z!?]/i.test(value)
+			|| /<\?|%>|\{\{|}}|<%/.test(value)
+			|| /javascript\s*:/i.test(value)
+			|| /vbscript\s*:/i.test(value)
+			|| /data\s*:\s*text\/html/i.test(value)
+			|| /\bon[a-z]+\s*=/i.test(value)
+			|| /\bhref\s*=/i.test(value)
+			|| /`[^`]+`/.test(value)
+			|| /\[[^\]]+\]\([^)]+\)/.test(value);
+	}
+
+	function looksLikeLink(value, allowEmailDomain) {
+		if (/(?:https?|ftp)\s*:\s*\/\s*\//i.test(value) || /\bwww\s*\./i.test(value)) {
+			return true;
+		}
+		if (/\b(?:bit\.ly|t\.me|wa\.me|tinyurl\.com|goo\.gl|cutt\.ly)\b/i.test(value)) {
+			return true;
+		}
+		if (allowEmailDomain) {
+			return false;
+		}
+		var tlds = 'com|net|org|info|biz|io|co|me|app|dev|xyz|ru|cn|uk|eg|sa|ae|us|de|fr|in|online|site|shop|store|link|click|top|club|pro|live|fun|icu|buzz|wang|cc|tv|ly|to';
+		var domainPattern = new RegExp('\\b[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*\\.(?:' + tlds + ')\\b', 'i');
+		var obfuscatedPattern = new RegExp('\\b[a-z0-9-]+\\s*(?:\\[\\.\\]|\\(\\.\\)|\\(\\s*dot\\s*\\)|\\s+dot\\s+)\\s*(?:' + tlds + ')\\b', 'i');
+		return domainPattern.test(value) || obfuscatedPattern.test(value);
+	}
+
+	function containsLinkOrCode(value, allowEmailDomain) {
+		var raw = String(value || '').replace(/\0/g, '');
+		var decoded = decodeEntities(raw);
+		var candidates = [raw, decoded];
+		try {
+			candidates.push(decodeURIComponent(decoded));
+		} catch (e) {}
+		for (var i = 0; i < candidates.length; i++) {
+			if (looksLikeCode(candidates[i]) || looksLikeLink(candidates[i], allowEmailDomain)) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	function showBookDemoErrors(messages) {
+		if (!errorBox || !errorList) {
+			return;
+		}
+		errorList.innerHTML = '';
+		messages.forEach(function (message) {
+			var item = document.createElement('li');
+			item.textContent = message;
+			errorList.appendChild(item);
+		});
+		errorBox.classList.remove('d-none');
+	}
+
+	function validateBookDemoForm() {
+		var fields = [
+			{ name: 'clinic_name', allowEmailDomain: false },
+			{ name: 'name', allowEmailDomain: false },
+			{ name: 'email', allowEmailDomain: true },
+			{ name: 'phone', allowEmailDomain: false }
+		];
+		for (var i = 0; i < fields.length; i++) {
+			var input = form.querySelector('[name="' + fields[i].name + '"]');
+			if (input && containsLinkOrCode(input.value, fields[i].allowEmailDomain)) {
+				showBookDemoErrors([noLinksOrCodeMessage]);
+				input.focus();
+				return false;
+			}
+		}
+		return true;
+	}
+
 	if (form) {
 		form.addEventListener('submit', function (event) {
+			if (!validateBookDemoForm()) {
+				event.preventDefault();
+				return;
+			}
 			if (csrfInput && csrfInput.value) {
 				return;
 			}

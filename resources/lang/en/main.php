@@ -358,6 +358,7 @@ return [
     'book_demo' => 'Book a demo',
     'book_demo_submit' => 'Send request',
     'book_demo_success' => 'Thank you. We will contact you soon.',
+    'book_demo_no_links_or_code' => 'Links and code are not allowed. Please enter plain text only.',
 
     'demo-request' => 'Demo requests',
     'no_demo_requests_yet' => 'No demo requests yet.',

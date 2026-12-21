@@ -148,6 +148,7 @@ return [
 
     'attributes' => [
         'name' => 'الاسم',
+        'clinic_name' => 'اسم العيادة',
         'email' => 'البريد الإلكتروني',
         'phone' => 'الهاتف',
         'password' => 'كلمة المرور',

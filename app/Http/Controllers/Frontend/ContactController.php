@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Events\SystemNotifications\DemoRequested;
 use App\Http\Controllers\Controller;
+use App\Rules\NoLinksOrCode;
 use Illuminate\Http\Request;
 use App\Models\CmsPage;
 use App\Models\ContactUs;
@@ -54,16 +55,22 @@ class ContactController extends Controller
     public function bookDemo(Request $request)
     {
         $validator = \Illuminate\Support\Facades\Validator::make($request->all(), [
-            'clinic_name' => 'required|string|max:255',
-            'name' => 'required|string|max:255',
-            'email' => 'required|email|max:255',
-            'phone' => 'required|string|max:50',
+            'clinic_name' => ['required', 'string', 'max:255', new NoLinksOrCode()],
+            'name' => ['required', 'string', 'max:255', new NoLinksOrCode()],
+            'email' => ['required', 'email', 'max:255', new NoLinksOrCode(true)],
+            'phone' => ['required', 'string', 'max:50', new NoLinksOrCode()],
+        ], [
+            'clinic_name.required' => __('main.frontend_validation_required', ['field' => __('main.clinic_name')]),
+            'name.required' => __('main.frontend_validation_required', ['field' => __('main.name')]),
+            'email.required' => __('main.frontend_validation_required', ['field' => __('main.email')]),
+            'email.email' => __('main.frontend_validation_email', ['field' => __('main.email')]),
+            'phone.required' => __('main.frontend_validation_required', ['field' => __('main.phone_number')]),
         ]);
         if ($validator->fails()) {
             return redirect()->back()->withErrors($validator, 'bookDemo')->withInput();
         }
 
-        $demoRequest = DemoRequest::create($request->all());
+        $demoRequest = DemoRequest::create($validator->validated());
 
         event(new DemoRequested($demoRequest));
 
