@@ -10,7 +10,7 @@
                             <ol class="breadcrumb">
                                 <li class="breadcrumb-item"><a href="{{route('admin.dashboard')}}"><i
                                             data-feather="home"> </i> @lang('admin.dashboard') </a></li>
-                                <li class="breadcrumb-item active">@lang('admin.offers')
+                                <li class="breadcrumb-item active">@lang('admin.clinic_offers')
                                     ( {{ $data['offers']->total() }} )
                                 </li>
                             </ol>
@@ -27,11 +27,11 @@
                     <div class="card">
                         <div class="card-body btn-showcase">
                             <!-- Simple demo-->
-                            @if (auth()->user()->app_type != 6 || auth()->user()->hasPermissionTo('offers_add'))
+                            @can('offers.create')
                                 <button class="btn btn-primary" type="button" data-toggle="modal"
                                         data-target="#city" data-whatever="@test">@lang('admin.Add a discount item')
                                 </button>
-                            @endif
+                            @endcan
 
                             <div class="modal fade" id="city" tabindex="-1" role="dialog"
                                  aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -170,21 +170,19 @@
                                                 <td>{{ $offer->start_date }}</td>
                                                 <td>{{ $offer->end_date }}</td>
                                                 <td>
-                                                    @if (auth()->user()->app_type != 6 || auth()->user()->hasPermissionTo('offers_delete'))
-                                                        <div class="media-body text-left icon-state">
-                                                            <label class="switch">
-                                                                <input type="checkbox"
-                                                                       {{ $offer->status == 1 ? 'checked' : '' }}
-                                                                       onchange="change_status_city({{ $offer->id }},{{ $offer->status }})"><span
-                                                                    class="switch-state bg-primary"></span>
+                                                    <div class="media-body text-left icon-state">
+                                                        <label class="switch">
+                                                            <input type="checkbox"
+                                                                   {{ $offer->status == 1 ? 'checked' : '' }}
+                                                                   @cannot('offers.update') disabled @endcannot
+                                                                   onchange="change_status_city({{ $offer->id }},{{ $offer->status }})"><span
+                                                                class="switch-state bg-primary"></span>
 
-                                                            </label>
-                                                        </div>
-
-                                                    @endif
+                                                        </label>
+                                                    </div>
                                                 </td>
                                                 <td>
-                                                    @if (auth()->user()->app_type != 6 || auth()->user()->hasPermissionTo('offer_edit'))
+                                                    @can('offers.update')
 
                                                         <button class="btn btn-primary" type="button"
                                                                 data-toggle="modal"
@@ -192,8 +190,8 @@
                                                                 data-whatever="@test"><i class="fa fa-edit"
                                                                                          title="@lang('admin.edit')"></i>
                                                         </button>
-                                                    @endif
-                                                    @if (auth()->user()->app_type != 6 || auth()->user()->hasPermissionTo('offers_delete'))
+                                                    @endcan
+                                                    @can('offers.delete')
 
                                                         <form action="{{ route('destroy-offer', $offer->id) }}"
                                                               method="post" style="display: inline-block">
@@ -203,7 +201,7 @@
                                                                 <i class="fa fa-trash"></i>
                                                             </button>
                                                         </form>
-                                                    @endif
+                                                    @endcan
                                                     <div class="modal fade" id="{{ $offer->id }}" tabindex="-1"
                                                          role="dialog"
                                                          aria-labelledby="exampleModalLabel" aria-hidden="true">

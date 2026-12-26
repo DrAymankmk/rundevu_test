@@ -452,11 +452,11 @@ return [
 
         [
             'key' => 'offers',
-            'name_en' => 'Offers',
-            'name_ar' => 'العروض',
+            'name_en' => 'Clinic Offers',
+            'name_ar' => 'عروض العياده',
             'type' => 'clinic',
             'for' => $offersAudience,
-            'permissions' => $crud('offers', 'offers', 'العروض'),
+            'permissions' => $crud('offers', 'clinic offers', 'عروض العياده'),
         ],
 
         [

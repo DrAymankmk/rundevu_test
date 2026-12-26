@@ -1027,6 +1027,11 @@ Route::group(["middleware" => ["auth", "account.active", "setlocale", "log.activ
     // search about patient file
     Route::get('search-patient-file', 'SearchController@search_patient_file')->name('search-patient-file');
 
+    // Doctor time slots: used by the doctor (follow-up booking) and reception (add appointment) dashboards.
+    Route::get('/get-available-times', 'Doctors\MedicineController@getAvailableTimes')
+        ->name('get.available.times')
+        ->middleware('dashboard:doctor,reception');
+
     Route::group(['namespace' => 'Doctors', 'middleware' => ['dashboard:doctor']], function () {
 
 
@@ -1085,7 +1090,6 @@ Route::group(["middleware" => ["auth", "account.active", "setlocale", "log.activ
         // add vital_signs
         Route::post('create-vital-signs/{reservation_id}', 'MedicineController@create_vital_signs')->name('create-vital-signs');
 
-        Route::get('/get-available-times', 'MedicineController@getAvailableTimes')->name('get.available.times');
         Route::post('create_schedule_consultation/{reservation_id}', 'MedicineController@create_schedule_consultation')->name('create_schedule_consultation');
 
 
@@ -1201,9 +1205,11 @@ Route::group(["middleware" => ["auth", "account.active", "setlocale", "log.activ
     });
     Route::middleware('permission:patient_messages.view')->group(function () {
         Route::get('patient-messages', 'ContactUsController@patientMessages')->name('reception.patient-messages');
-        Route::get('reply/{id}', 'ContactUsController@reply')->name('reply')->middleware('permission:patient_messages.update');
-        Route::post('add-reply/{id}', 'ContactUsController@add_reply')->name('add-reply')->middleware('permission:patient_messages.update');
-        Route::delete('delete-message/{id}', 'ContactUsController@delete_message')->name('delete-message')->middleware('permission:patient_messages.delete');
+    });
+    Route::middleware('permission:complaints.view|patient_messages.view')->group(function () {
+        Route::get('reply/{id}', 'ContactUsController@reply')->name('reply')->middleware('permission:complaints.update|patient_messages.update');
+        Route::post('add-reply/{id}', 'ContactUsController@add_reply')->name('add-reply')->middleware('permission:complaints.update|patient_messages.update');
+        Route::delete('delete-message/{id}', 'ContactUsController@delete_message')->name('delete-message')->middleware('permission:complaints.delete|patient_messages.delete');
     });
 
 

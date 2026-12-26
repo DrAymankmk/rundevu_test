@@ -44,6 +44,7 @@ return [
     'shifts_item' => 'Shifts',
     'employees' => 'employees',
     'offers' => 'Offers and Discounts',
+    'clinic_offers' => 'Clinic Offers',
     'Add a discount item' => 'Add a discount item',
     'Discount Percentage' => 'Discount Percentage',
     'reply_message' => 'Reply Message ',

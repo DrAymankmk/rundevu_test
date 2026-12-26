@@ -86,6 +86,8 @@ return [
                 'offers',
                 'add-offer',
                 'edit-offer',
+                'update-status-offer',
+                'destroy-offer',
                 'specialties',
                 'branches',
                 'add-branch',

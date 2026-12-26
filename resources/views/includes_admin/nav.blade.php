@@ -363,9 +363,19 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 			$receptionHasLoyalty = false;
 			}
 			$receptionHasDeals = auth()->user()->can('deals.view');
+			$receptionHasOffers = clinic_has_module('clinic_admin') && auth()->user()->can('offers.view');
 			@endphp
-			@if($receptionHasLoyalty || $receptionHasDeals)
+			@if($receptionHasLoyalty || $receptionHasDeals || $receptionHasOffers)
 			<li class="clinic-nav-section"><span>@lang('main.sb_marketing')</span></li>
+			@endif
+
+			@if($receptionHasOffers)
+			<li class="{{ request()->routeIs('offers') ? 'active' : '' }}">
+				<a href="{{ route('offers') }}"><span
+						class="menu-side clinic-admin-menu-icon"><i
+							class="fa-solid fa-tags"></i></span>
+					<span>@lang('admin.clinic_offers')</span></a>
+			</li>
 			@endif
 
 			@if($receptionHasLoyalty)

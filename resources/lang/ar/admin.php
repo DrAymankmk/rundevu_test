@@ -45,6 +45,7 @@ return [
     'shifts_item' => 'الشيفتات',
     'employees' => 'الموظفيين',
     'offers' => 'العروض والخصومات',
+    'clinic_offers' => 'عروض العياده',
     'Add a discount item' => 'اضافة خصم',
     'Discount Percentage' => 'نسبة الخصم',
     'reply_message' => 'الرد على الرسالة ',

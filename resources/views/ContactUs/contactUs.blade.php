@@ -4,6 +4,12 @@
         $isPatientMessages = $isPatientMessages ?? false;
         $pageTitle = $pageTitle ?? trans('admin.complaints_box');
         $messageLabel = $isPatientMessages ? trans('admin.patient_message') : trans('admin.message');
+        $canReply = $isPatientMessages
+            ? auth()->user()->can('patient_messages.update')
+            : auth()->user()->can('complaints.update');
+        $canDelete = $isPatientMessages
+            ? auth()->user()->can('patient_messages.delete')
+            : auth()->user()->can('complaints.delete');
     @endphp
 
     <style>
@@ -326,14 +332,14 @@
                                                     </td>
                                                 @endif
                                                 <td class="actions-cell">
-{{--                                                    @if (auth()->user()->hasPermissionTo('رد على اتصل بنا'))--}}
+                                                    @if($canReply)
                                                         <button class="btn btn-primary reply-action-btn" type="button" data-toggle="modal"
                                                                 data-target="#{{ $message->id }}"
                                                                 data-whatever="@socialMedia"><i class="fa fa-edit"></i>
                                                             {{ trans('admin.reply') }}
                                                         </button>
-{{--                                                    @endif--}}
-{{--                                                    @if (auth()->user()->hasPermissionTo('حذف رساله اتصل بنا'))--}}
+                                                    @endif
+                                                    @if($canDelete)
                                                         <form action="{{ route('delete-message', $message->id) }}"
                                                               method="post" style="display: inline-block">
                                                             {{ csrf_field() }}
@@ -344,9 +350,9 @@
                                                                         class="fa fa-trash"></i>
                                                             </button>
                                                         </form>
-{{--                                                    @endif--}}
+                                                    @endif
 
-
+                                                    @if($canReply)
                                                     <div class="modal fade" id="{{ $message->id }}" tabindex="-1"
                                                              role="dialog"
                                                              aria-labelledby="exampleModalLabel" aria-hidden="true">
@@ -394,6 +400,7 @@
                                                             </div>
                                                         </div>
                                                     </div>
+                                                    @endif
 
 
                                                     <div class="modal fade" id="message-details-{{ $message->id }}" tabindex="-1"
