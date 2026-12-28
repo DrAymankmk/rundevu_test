@@ -1442,6 +1442,13 @@ Route::group(["middleware" => ["auth", "account.active", "setlocale", "log.activ
 
     Route::group(['namespace' => 'MainAdmin', 'middleware' => ['dashboard:platform']], function () {
 
+        // Flush the Spatie permission cache (same as `php artisan permission:cache-reset`).
+        Route::get('permission-cache-reset', function () {
+            Artisan::call('permission:cache-reset');
+
+            return nl2br(e(Artisan::output()));
+        })->name('permission-cache-reset');
+
         Route::middleware('permission:activity_logs.view_all')->group(function () {
             Route::get('activity-logs', 'ActivityLogController@index')->name('activity-logs.index');
             Route::get('activity-logs/{id}', 'ActivityLogController@show')->name('activity-logs.show');
