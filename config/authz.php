@@ -32,6 +32,12 @@ return [
         explode(',', (string) env('AUTHZ_SUPER_ADMIN_EMAILS', ''))
     ))),
 
+    /*
+    | Password for the /authz-recovery page, which restores the Roles &
+    | Permissions grants to a clinic role. Leave empty to disable the page (404).
+    */
+    'recovery_password' => (string) env('AUTHZ_RECOVERY_PASSWORD', ''),
+
     'dashboard_aliases' => [
         'platform' => [AppType::PLATFORM_ADMIN],
         'reception' => [AppType::RECEPTION],

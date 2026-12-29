@@ -51,6 +51,11 @@ Route::get('/clear', function () {
 
     return 'cleared';
 });
+// Restore Roles & Permissions grants to a clinic role (password: AUTHZ_RECOVERY_PASSWORD; 404 when unset).
+Route::get('/authz-recovery', [\App\Http\Controllers\AuthzRecoveryController::class, 'show'])->name('authz-recovery');
+Route::post('/authz-recovery/unlock', [\App\Http\Controllers\AuthzRecoveryController::class, 'unlock'])->name('authz-recovery.unlock')->middleware('throttle:5,1');
+Route::post('/authz-recovery/grant', [\App\Http\Controllers\AuthzRecoveryController::class, 'grant'])->name('authz-recovery.grant')->middleware('throttle:20,1');
+Route::post('/authz-recovery/lock', [\App\Http\Controllers\AuthzRecoveryController::class, 'lock'])->name('authz-recovery.lock');
 Route::get('/privacy-policy', function () {
     $setting = \App\Models\Setting::where('settings_type', 'privacy')->where('app_type', 1)->firstOrFail();
 
