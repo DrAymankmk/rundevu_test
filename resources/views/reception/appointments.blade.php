@@ -240,7 +240,9 @@
                                                            data-bs-toggle="dropdown" aria-expanded="false"><i
                                                                 class="fa fa-ellipsis-v"></i></a>
                                                         <div class="dropdown-menu dropdown-menu-end">
+                                                            @can('chat.view')
                                                             <a class="dropdown-item" type="button" href="{{ route('booking.chat', $reservation->id) }}"><i class="fa-solid fa-message m-r-5"></i> @lang('admin.chat')</a>
+                                                            @endcan
                                                             @if(in_array($reservation->status_id, [1, 2]))
                                                                 <a  href="javascript:void(0)" onclick="selectRow(event)"
                                                                     class="dropdown-item" data-bs-toggle="modal"
@@ -255,15 +257,17 @@
                                                                     type="button"><i class="fa-solid fa-list-ul m-r-5"></i> @lang('admin.doctor.waiting_list')
                                                                 </a>
                                                             @endif
-                                                            @if($reservation->invoice)
-                                                                <a class="dropdown-item" href="{{ route('invoice-view', $reservation->invoice->id) }}">
-                                                                    <i class="feather-printer m-r-5"></i> @lang('admin.print')
-                                                                </a>
-                                                            @elseif(in_array($reservation->status_id, [1, 2, 3]))
-                                                                <a class="dropdown-item" href="{{ route('create-invoice-reservation', $reservation->id) }}">
-                                                                    <i class="fa-regular fa-credit-card m-r-5"></i> @lang('admin.pay')
-                                                                </a>
-                                                            @endif
+                                                            @can('invoices.view')
+                                                                @if($reservation->invoice)
+                                                                    <a class="dropdown-item" href="{{ route('invoice-view', $reservation->invoice->id) }}">
+                                                                        <i class="feather-printer m-r-5"></i> @lang('admin.print')
+                                                                    </a>
+                                                                @elseif(in_array($reservation->status_id, [1, 2, 3]) && auth()->user()->can('invoices.create'))
+                                                                    <a class="dropdown-item" href="{{ route('create-invoice-reservation', $reservation->id) }}">
+                                                                        <i class="fa-regular fa-credit-card m-r-5"></i> @lang('admin.pay')
+                                                                    </a>
+                                                                @endif
+                                                            @endcan
 
                                                             <!-- زر إنهاء الحجز -->
                                                             @if(in_array($reservation->status_id, [1, 2, 3]))

@@ -75,9 +75,11 @@
                                             </div>
                                         </div>
                                         <div class="col-auto text-end py-2 ms-auto download-grp add-group sm:flex-row flex-col">
+@can('packages.create')
                                             <a href="javascript:void(0);" data-bs-toggle="modal"
                                                data-bs-target="#add_package"
                                                class="btn btn-primary text-nowrap w-100 border"><span>@lang('main.add_new_package')</span></a>
+@endcan
                                         </div>
                                     </div>
                                 </form>
@@ -122,15 +124,19 @@
                             <td><span class="badge @if($package->status == 1) badge-soft-success border border-success @else badge-soft-danger border border-danger @endif  px-2 py-1 fs-13 fw-medium">@if($package->status == 1) @lang('admin.Active') @else @lang('admin.Inactive') @endif </span></td>
 
                                                 <td class="d-flex gap-2">
+@can('packages.update')
                                                     <a href="javascript:void(0)" class="" style="padding:10px; border-radius:50%;"
                                                        data-bs-toggle="modal"
                                                        data-bs-target="#edit_package_{{$package->id}}"
                                                        title="Edit"><i
                                                             class="fa fa-pen-to-square"></i></a>
+@endcan
+@can('packages.delete')
                                                     <a href="javascript:void(0)" class="danger" style="padding:10px; border-radius:50%;"
                                                        data-bs-toggle="modal"
                                                        data-bs-target="#delete_package_{{$package->id}}"
                                                        title="Delete"><i class="fa fa-trash-can"></i></a>
+@endcan
 
                                                     <!-- Delete Department Modal -->
                                                     <div id="delete_package_{{$package->id}}"

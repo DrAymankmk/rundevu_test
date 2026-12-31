@@ -12,9 +12,11 @@
                         </span>
                     </h4>
                 </div>
+@can('emergency_hospitals.create')
                 <a href="{{ route('emergency-hospitals.create') }}" class="btn btn-primary ms-2 fs-13 btn-md">
                     <i class="ti ti-plus me-1"></i>Add
                 </a>
+@endcan
             </div>
 
             @if(session('success'))
@@ -66,10 +68,13 @@
                                 <a href="https://www.google.com/maps/search/?api=1&query={{ $hospital->lat }},{{ $hospital->lng }}" target="_blank">Map</a>
                             </td>
                             <td>
-                                <input type="checkbox" {{ $hospital->status ? 'checked' : '' }} onchange="toggleEmergencyHospital({{ $hospital->id }}, {{ $hospital->status ? 0 : 1 }})">
+                                <input type="checkbox" {{ $hospital->status ? 'checked' : '' }} @cannot('emergency_hospitals.update') disabled @endcannot onchange="toggleEmergencyHospital({{ $hospital->id }}, {{ $hospital->status ? 0 : 1 }})">
                             </td>
                             <td>
+@can('emergency_hospitals.update')
                                 <a href="{{ route('emergency-hospitals.edit', $hospital->id) }}" class="link-reset fs-18 p-1"><i class="ti ti-edit"></i></a>
+@endcan
+@can('emergency_hospitals.delete')
                                 <form action="{{ route('emergency-hospitals.destroy', $hospital->id) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
@@ -77,6 +82,7 @@
                                         <i class="ti ti-trash"></i>
                                     </button>
                                 </form>
+@endcan
                             </td>
                         </tr>
                     @empty

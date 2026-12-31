@@ -693,4 +693,10 @@ return [
     'sb_search' => 'ابحث في القائمة...',
     'sb_no_results' => 'لا توجد نتائج',
     'sb_logout' => 'تسجيل الخروج',
+    'contact_us_deleted' => 'تم حذف الرسالة.',
+    'contact_us_delete_confirm' => 'حذف هذه الرسالة؟',
+    // Clinic admin and reception sidebar labels.
+    // The line break splits the sidebar label over two lines.
+    'sb_clinic_offers' => "عروض و خصومات\nالعياده",
+    'sb_rundevo_deals' => 'عروض رنديفو',
 ];

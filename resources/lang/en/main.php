@@ -691,4 +691,10 @@ return [
     'sb_search' => 'Search menu...',
     'sb_no_results' => 'No results',
     'sb_logout' => 'Log out',
+    'contact_us_deleted' => 'Message deleted.',
+    'contact_us_delete_confirm' => 'Delete this message?',
+    // Clinic admin and reception sidebar labels.
+    // The line break splits the sidebar label over two lines.
+    'sb_clinic_offers' => "Clinic offers\n& discounts",
+    'sb_rundevo_deals' => 'Rundevo deals',
 ];

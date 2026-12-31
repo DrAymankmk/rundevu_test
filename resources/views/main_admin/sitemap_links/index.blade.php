@@ -30,10 +30,12 @@
                             <span
                                 class="badge bg-primary ms-1">{{ number_format($sitemapCounts['ar'] ?? 0) }}</span>
                         </a>
+                        @can('sitemap_links.create')
                         <a href="{{ route('sitemap-links.create') }}" class="btn btn-primary">
                             <i class="mdi mdi-plus"></i>
                             {{ __('sitemap_links.add') }}
                         </a>
+                        @endcan
                     </div>
                 </div>
             </div>

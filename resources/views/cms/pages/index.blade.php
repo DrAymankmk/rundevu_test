@@ -10,15 +10,19 @@
 				<h4 class="page-title">{{ __('cms.pages') }}</h4>
 
 				<div class="page-title-right">
+					@can('cms.builder.manage')
 					<a href="{{ route('cms.pages.builder.create') }}"
 						class="btn btn-primary">
 						<i class="mdi mdi-view-dashboard-variant"></i>
 						{{ __('cms.page_builder') }}
 					</a>
+					@endcan
+					@canany(['cms.create', 'cms.pages.manage'])
 					<a href="{{ route('cms.pages.create') }}"
 						class="btn btn-outline-primary">
 						<i class="mdi mdi-plus"></i> {{ __('cms.add_page') }}
 					</a>
+					@endcanany
 				</div>
 			</div>
 		</div>
@@ -106,7 +110,7 @@ $(document).ready(function() {
 						row
 						.id +
 						'" ' +
-						checked +
+						checked + ({{ auth()->user()->canany(['cms.update', 'cms.pages.manage']) ? 'true' : 'false' }} ? '' : ' disabled') +
 						'></div>';
 				}
 			},
@@ -119,7 +123,7 @@ $(document).ready(function() {
 				orderable: false,
 				render: function(data, type,
 					row) {
-					var seoBtn =
+					var seoBtn = !{{ auth()->user()->canany(['cms.update', 'cms.pages.manage']) ? 'true' : 'false' }} ? '' :
 						`<a href="{{ url('admin/cms/pages') }}/${row.id}/seo" class="btn btn-sm btn-warning" title="{{ __('seo.edit_seo') }}"><i class="mdi mdi-search-web"></i> {{ __('seo.edit_seo') }}</a>`;
 
 					if (row.seo_only) {
@@ -130,16 +134,16 @@ $(document).ready(function() {
                         <a href="{{ url('admin/cms/pages') }}/${row.id}" class="btn btn-sm btn-success">
                             <i class="mdi mdi-eye"></i>
                         </a>
-                        <a href="{{ url('admin/cms/pages') }}/${row.id}/builder" class="btn btn-sm btn-primary" title="{{ __('Page builder') }}">
+                        ${ {{ auth()->user()->can('cms.builder.manage') ? 'true' : 'false' }} ? `<a href="{{ url('admin/cms/pages') }}/${row.id}/builder" class="btn btn-sm btn-primary" title="{{ __('Page builder') }}">
                             <i class="mdi mdi-view-dashboard-variant"></i>
-                        </a>
-                        <a href="{{ url('admin/cms/pages') }}/${row.id}/edit" class="btn btn-sm btn-info">
+                        </a>` : ''}
+                        ${ {{ auth()->user()->canany(['cms.update', 'cms.pages.manage']) ? 'true' : 'false' }} ? `<a href="{{ url('admin/cms/pages') }}/${row.id}/edit" class="btn btn-sm btn-info">
                             <i class="mdi mdi-pencil"></i>
-                        </a>
+                        </a>` : ''}
                         ${seoBtn}
-                        <button class="btn btn-sm btn-danger delete-btn" data-id="${row.id}">
+                        ${ {{ auth()->user()->canany(['cms.delete', 'cms.pages.manage']) ? 'true' : 'false' }} ? `<button class="btn btn-sm btn-danger delete-btn" data-id="${row.id}">
                             <i class="mdi mdi-delete"></i>
-                        </button>
+                        </button>` : ''}
                     `;
 				}
 			}

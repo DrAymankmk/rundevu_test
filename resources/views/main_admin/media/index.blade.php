@@ -326,7 +326,7 @@ $(function () {
 			? '<a class="btn btn-sm btn-outline-secondary" href="' + escapeHtml(item.url) + '" target="_blank"><i class="ti ti-eye me-1"></i>' + escapeHtml(i18n.view) + '</a>'
 			: '';
 		const convertLabel = i18n.convertTo.replace(':size', item.hint && item.hint.label ? item.hint.label : '');
-		const convertBtn = item.can_convert
+		const convertBtn = item.can_convert && {{ auth()->user()->can('website_media.update') ? 'true' : 'false' }}
 			? '<button type="button" class="btn btn-sm ' + (item.size_mismatch ? 'btn-warning' : 'btn-outline-warning') + ' wm-convert-btn" data-key="' + escapeHtml(item.key) + '">' +
 				'<i class="ti ti-crop me-1"></i>' + escapeHtml(convertLabel) +
 			'</button>'
@@ -349,9 +349,9 @@ $(function () {
 					'<div class="wm-hint"><strong>' + escapeHtml(i18n.recommended) + ': ' + escapeHtml(item.hint.label) + '</strong>' + escapeHtml(item.hint.note || '') + '</div>' +
 					current +
 					'<div class="wm-card__actions">' +
-						'<button type="button" class="btn btn-sm btn-primary wm-update-btn" data-key="' + escapeHtml(item.key) + '">' +
+						({{ auth()->user()->can('website_media.update') ? 'true' : 'false' }} ? '<button type="button" class="btn btn-sm btn-primary wm-update-btn" data-key="' + escapeHtml(item.key) + '">' +
 							'<i class="ti ti-upload me-1"></i>' + escapeHtml(i18n.update) +
-						'</button>' + viewBtn + convertBtn +
+						'</button>' : '') + viewBtn + convertBtn +
 					'</div>' +
 				'</div>' +
 			'</article></div>';

@@ -1244,5 +1244,7 @@ return [
     'notification_type_complaint' => 'الشكاوى',
     'notification_type_general' => 'عام',
     'select_notification_type' => 'اختر النوع',
+    'notification_deleted' => 'تم حذف الإشعار',
+    'delete_notification_confirm' => 'هل تريد حذف هذا الإشعار؟',
 
 ];

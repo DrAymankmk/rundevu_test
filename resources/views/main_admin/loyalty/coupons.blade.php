@@ -16,9 +16,11 @@
                     <p class="text-muted mb-0 mt-1">@lang('main.loyalty_coupons_admin_hint')</p>
                 </div>
                 <div>
+@can('loyalty_coupons.create')
                     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addCouponModal">
                         @lang('main.loyalty_add_coupon')
                     </button>
+@endcan
                 </div>
             </div>
 
@@ -125,14 +127,16 @@
                                         <div class="form-check form-switch mb-0">
                                             <input type="checkbox" class="form-check-input coupon-status-toggle"
                                                    data-id="{{ $coupon->id }}"
-                                                {{ $coupon->status ? 'checked' : '' }}>
+                                                {{ $coupon->status ? 'checked' : '' }} @cannot('loyalty_coupons.update') disabled @endcannot>
                                         </div>
                                     </td>
                                     <td class="text-nowrap">
                                         <button type="button" class="btn btn-sm btn-secondary" data-bs-toggle="modal"
                                                 data-bs-target="#showCoupon{{ $coupon->id }}">@lang('admin.show')</button>
+@can('loyalty_coupons.update')
                                         <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal"
                                                 data-bs-target="#editCoupon{{ $coupon->id }}">@lang('admin.edit')</button>
+@endcan
                                         <button type="button" class="btn btn-sm btn-outline-dark" data-bs-toggle="modal"
                                                 data-bs-target="#notificationShapeCoupon{{ $coupon->id }}">
                                             @lang('main.loyalty_coupon_notification_shape')
@@ -145,12 +149,14 @@
                                                 data-coupon-id="{{ $coupon->id }}">
                                             @lang('main.loyalty_coupon_send_test')
                                         </button>
+@can('loyalty_coupons.delete')
                                         <form action="{{ route('loyalty-coupons.destroy', $coupon->id) }}" method="POST" class="d-inline">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="btn btn-sm btn-danger"
                                                     onclick="return confirm(@json(__('admin.confirm_delete')))">@lang('admin.delete')</button>
                                         </form>
+@endcan
                                     </td>
                                 </tr>
                             @empty

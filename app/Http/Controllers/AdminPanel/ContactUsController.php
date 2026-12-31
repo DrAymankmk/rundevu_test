@@ -18,20 +18,44 @@ class ContactUsController extends Controller
     {
         $account = Auth::user();
 
-        if (Auth::user()->app_type == 3 || Auth::user()->app_type == 7) {
-            $clinicIds = [$account->id];
-            $blade = 'doctors.questions.index';
-        } else {
-            $auth_app = !empty($account->parent_id) ? $account->parent_id : $account->id;
-            $clinicIds = Clinic::where('id', $auth_app)
-                ->orWhere('parent_id', $auth_app)
-                ->pluck('id')
-                ->all();
-            $blade = 'ContactUs.contactUs';
-        }
+        $clinicIds = $this->clinicIdsFor($account);
+        $blade = ($account->app_type == 3 || $account->app_type == 7) ? 'doctors.questions.index' : 'ContactUs.contactUs';
 
         $messages = ComplaintBox::whereIn('clinic_id', $clinicIds)->latest()->paginate();
         return view($blade, compact('messages'));
+    }
+
+    /**
+     * Clinics whose messages this account may see and act on: doctors and branches see their own;
+     * clinic admins and reception see their clinic and its branches.
+     */
+    private function clinicIdsFor(Clinic $account): array
+    {
+        if ($account->app_type == 3 || $account->app_type == 7) {
+            return [$account->id];
+        }
+
+        $auth_app = !empty($account->parent_id) ? $account->parent_id : $account->id;
+
+        return Clinic::where('id', $auth_app)
+            ->orWhere('parent_id', $auth_app)
+            ->pluck('id')
+            ->all();
+    }
+
+    /**
+     * A message the current account may reply to or delete. Platform admins can reach every message.
+     */
+    private function ownComplaint($id): ComplaintBox
+    {
+        $account = Auth::user();
+        $query = ComplaintBox::whereKey($id);
+
+        if ((int) $account->app_type !== 6) {
+            $query->whereIn('clinic_id', $this->clinicIdsFor($account));
+        }
+
+        return $query->firstOrFail();
     }
 
     public function patientMessages()
@@ -52,7 +76,7 @@ class ContactUsController extends Controller
 
     function reply($id)
     {
-        $reply = ComplaintBox::where('id', $id)->first();
+        $reply = $this->ownComplaint($id);
         return view('doctors.questions.reply', compact('reply'));
     }
 
@@ -62,7 +86,7 @@ class ContactUsController extends Controller
             'message' => 'required|string|max:5000',
         ]);
 
-        $complaint = ComplaintBox::whereId($id)->firstOrFail();
+        $complaint = $this->ownComplaint($id);
 
         if (empty($complaint->reply)) {
             $data = $request->all();
@@ -99,7 +123,7 @@ class ContactUsController extends Controller
             ? 'Your complaint has a new reply from the main admin.'
             : 'Your complaint has a new reply from the clinic manager.';
 
-        if ((int) $complaint->type === 3) {
+        if ((int) $complaint->type === 3 || (int) auth()->user()->app_type === 2) {
             $titleAr = 'رد من الاستقبال';
             $titleEn = 'Reply from reception';
             $messageAr = 'تم الرد على رسالتك من الاستقبال.';
@@ -145,7 +169,7 @@ class ContactUsController extends Controller
     // delete message
     function delete_message($id)
     {
-        ComplaintBox::where('id', $id)->delete();
+        $this->ownComplaint($id)->delete();
         session()->flash('success', trans('admin.deleted'));
 
         if (auth()->user()->app_type == 6) {

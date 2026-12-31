@@ -11,9 +11,11 @@
                         <li class="breadcrumb-item active">@lang('deals.title')</li>
                     </ul>
                 </div>
+                @can('deals.create')
                 <div class="col-auto">
                     <a href="{{ route('deals.create') }}" class="btn btn-primary">@lang('deals.add_deal')</a>
                 </div>
+                @endcan
             </div>
         </div>
 
@@ -77,19 +79,27 @@
                             <td>{{ $deal->number_of_uses }} / {{ $deal->maximum_number_of_usage ?? __('deals.unlimited') }}</td>
                             <td>{{ optional($deal->expiration_date)->format('Y-m-d') ?? '-' }}</td>
                             <td>
+                                @can('deals.update')
                                 @if($deal->status === 'active')
                                     <a href="{{ route('deals.toggle', [$deal->id, 'not_active']) }}" class="badge bg-success">@lang('deals.active')</a>
                                 @else
                                     <a href="{{ route('deals.toggle', [$deal->id, 'active']) }}" class="badge bg-secondary">@lang('deals.not_active')</a>
                                 @endif
+                                @else
+                                <span class="badge {{ $deal->status === 'active' ? 'bg-success' : 'bg-secondary' }}">{{ $deal->status === 'active' ? __('deals.active') : __('deals.not_active') }}</span>
+                                @endcan
                             </td>
                             <td class="text-nowrap">
+                                @can('deals.update')
                                 <a href="{{ route('deals.edit', $deal->id) }}" class="btn btn-sm btn-outline-primary">@lang('deals.edit_deal')</a>
+                                @endcan
+                                @can('deals.delete')
                                 <form action="{{ route('deals.destroy', $deal->id) }}" method="post" class="d-inline" onsubmit="return confirm('@lang('admin.Are you sure?')')">
                                     @csrf
                                     @method('DELETE')
                                     <button class="btn btn-sm btn-outline-danger" type="submit">@lang('admin.delete')</button>
                                 </form>
+                                @endcan
                             </td>
                         </tr>
                     @empty

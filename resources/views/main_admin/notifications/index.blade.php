@@ -29,7 +29,9 @@
                             </li>
                         </ul>
                     </div>
+                    @can('notifications.create')
                     <a href="{{route('notificationsList.create')}}" class="btn btn-primary ms-2 fs-13 btn-md"><i class="ti ti-plus me-1"></i>@lang('main.Create Notification') </a>
+                    @endcan
                 </div>
             </div>
             <!-- End Page Header -->
@@ -124,6 +126,7 @@
                             <td>{{$notification->admin->name ?? null}}</td>
                             <td>
 {{--                                <a href="javascript: void(0);" class="link-reset fs-18 p-1" data-bs-toggle="modal" data-bs-target="#edit_city_{{$notification->id}}"> <i class="ti ti-pencil"></i></a>--}}
+                                @can('notifications.delete')
                                 <a href="javascript:void(0);"
                                    class="link-reset fs-18 p-1 delete-btn"
                                    data-route="{{route('notificationsList.destroy',$notification->id) }}"
@@ -132,6 +135,7 @@
                                    data-bs-target="#genericDeleteModal">
                                     <i class="ti ti-trash"></i>
                                 </a>
+                                @endcan
                             </td>
 
                         </tr>

@@ -9,7 +9,7 @@
                 <li class="breadcrumb-item active">@lang('deals.deal_details')</li>
             </ul>
             <div>
-                @if(!$patientDeal->used)
+                @if(!$patientDeal->used && auth()->user()->can('manage_deals.confirm'))
                     <form action="{{ route('manage-deals.confirm', $patientDeal->id) }}" method="post" class="d-inline" onsubmit="return confirm('@lang('deals.confirm_use')')">
                         @csrf
                         <button type="submit" class="btn btn-success">@lang('deals.confirm')</button>

@@ -230,6 +230,7 @@
                                                 <span>{{ $child->display_name }}</span>
                                                 <span class="perm-key">{{ $child->name }}</span>
                                             </label>
+                                            @include('includes_admin.permission_help', ['name' => $child->name])
                                         </div>
                                     </div>
                                 @empty

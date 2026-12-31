@@ -70,4 +70,9 @@ return [
     'no_permission_matches' => 'No permissions match your search.',
     'permissions_updated' => 'Permissions updated successfully',
     'permissions_count' => 'Permissions',
+    'help_title' => 'What this permission controls',
+    'help_sidebar' => 'Sidebar',
+    'help_page' => 'Page',
+    'help_actions' => 'Buttons & actions',
+    'help_note' => 'Note',
 ];

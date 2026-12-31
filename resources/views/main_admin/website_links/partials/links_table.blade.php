@@ -40,22 +40,30 @@
 					</td>
 					<td>{{ $link->sort_order }}</td>
 					<td>
+						@can('website_links.update')
 						<form action="{{ route('website-links.toggle-status', $link->id) }}" method="POST" class="d-inline">
 							@csrf
 							<button type="submit" class="btn btn-sm {{ $link->is_active ? 'btn-success' : 'btn-secondary' }}">
 								{{ $link->is_active ? __('website_links.active') : __('website_links.inactive') }}
 							</button>
 						</form>
+						@else
+						<span class="badge {{ $link->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $link->is_active ? __('website_links.active') : __('website_links.inactive') }}</span>
+						@endcan
 					</td>
 					<td>
 						<div class="d-flex gap-2">
+							@can('website_links.update')
 							<a href="{{ route('website-links.edit', $link->id) }}" class="btn btn-sm btn-outline-primary">
 								<i class="fa fa-pen-to-square"></i>
 							</a>
+							@endcan
+							@can('website_links.delete')
 							<button type="button" class="btn btn-sm btn-outline-danger"
 								data-bs-toggle="modal" data-bs-target="#delete_link_{{ $link->id }}">
 								<i class="fa fa-trash-can"></i>
 							</button>
+							@endcan
 						</div>
 					</td>
 				</tr>

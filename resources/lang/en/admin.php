@@ -1181,5 +1181,7 @@ return [
     'notification_type_complaint' => 'Complaints',
     'notification_type_general' => 'General',
     'select_notification_type' => 'Select type',
+    'notification_deleted' => 'Notification deleted',
+    'delete_notification_confirm' => 'Delete this notification?',
 
 ];

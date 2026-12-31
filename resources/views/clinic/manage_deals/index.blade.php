@@ -111,7 +111,7 @@
 							<td class="text-nowrap">
 								<a href="{{ route('manage-deals.show', $item->id) }}"
 									class="btn btn-sm btn-outline-primary">@lang('deals.details')</a>
-								@if(!$item->used)
+								@if(!$item->used && auth()->user()->can('manage_deals.confirm'))
 								<form action="{{ route('manage-deals.confirm', $item->id) }}"
 									method="post" class="d-inline"
 									onsubmit="return confirm('@lang('deals.confirm_use')')">

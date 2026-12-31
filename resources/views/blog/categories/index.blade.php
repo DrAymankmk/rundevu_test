@@ -8,9 +8,11 @@
 				style="display: flex; justify-content: space-between; align-items: center;">
 				<h4 class="page-title">{{ __('blog.categories') }}</h4>
 				<div class="page-title-right">
+					@can('blog_categories.create')
 					<a href="{{ route('blog.categories.create') }}" class="btn btn-primary">
 						<i class="mdi mdi-plus"></i> {{ __('blog.add_category') }}
 					</a>
+					@endcan
 				</div>
 			</div>
 		</div>
@@ -86,7 +88,7 @@ $(document).ready(function() {
 				name: 'is_active',
 				render: function(data, type, row) {
 					var checked = data ? 'checked' : '';
-					return '<div class="form-check form-switch"><input class="form-check-input toggle-status" type="checkbox" data-id="' + row.id + '" ' + checked + '></div>';
+					return '<div class="form-check form-switch"><input class="form-check-input toggle-status" type="checkbox" data-id="' + row.id + '" ' + checked + ({{ auth()->user()->can('blog_categories.update') ? 'true' : 'false' }} ? '' : ' disabled') + '></div>';
 				}
 			},
 			{ data: 'created_at', name: 'created_at' },
@@ -95,12 +97,12 @@ $(document).ready(function() {
 				orderable: false,
 				render: function(data, type, row) {
 					return `
-						<a href="{{ url('admin/blog/categories') }}/${row.id}/edit" class="btn btn-sm btn-info">
+						${ {{ auth()->user()->can('blog_categories.update') ? 'true' : 'false' }} ? `<a href="{{ url('admin/blog/categories') }}/${row.id}/edit" class="btn btn-sm btn-info">
 							<i class="mdi mdi-pencil"></i>
-						</a>
-						<button class="btn btn-sm btn-danger delete-btn" data-id="${row.id}">
+						</a>` : ''}
+						${ {{ auth()->user()->can('blog_categories.delete') ? 'true' : 'false' }} ? `<button class="btn btn-sm btn-danger delete-btn" data-id="${row.id}">
 							<i class="mdi mdi-delete"></i>
-						</button>
+						</button>` : ''}
 					`;
 				}
 			}

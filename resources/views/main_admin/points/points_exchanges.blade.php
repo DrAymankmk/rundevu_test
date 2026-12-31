@@ -16,9 +16,11 @@
                 <p class="text-muted mb-0 mt-1">@lang('main.points_exchanges_hint')</p>
             </div>
             <div>
+@can('points_exchanges.create')
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addExchangeModal">
                     <i class="ti ti-plus me-1"></i>@lang('main.add_points_exchanges')
                 </button>
+@endcan
             </div>
         </div>
 
@@ -57,18 +59,22 @@
                                     <div class="form-check form-switch mb-0">
                                         <input type="checkbox" class="form-check-input exchange-status-toggle"
                                                data-id="{{ $exchange->id }}"
-                                               {{ $exchange->status ? 'checked' : '' }}>
+                                               {{ $exchange->status ? 'checked' : '' }} @cannot('points_exchanges.update') disabled @endcannot>
                                     </div>
                                 </td>
                                 <td>
+@can('points_exchanges.update')
                                     <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal"
                                             data-bs-target="#editExchange{{ $exchange->id }}">@lang('admin.edit')</button>
+@endcan
+@can('points_exchanges.delete')
                                     <form action="{{ route('points-exchanges.destroy', $exchange->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-danger"
                                                 onclick="return confirm(@json(__('admin.confirm_delete')))">@lang('admin.delete')</button>
                                     </form>
+@endcan
                                 </td>
                             </tr>
                         @empty

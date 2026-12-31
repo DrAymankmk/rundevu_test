@@ -105,49 +105,7 @@ class AuthzBootstrapCommand extends Command
      */
     protected function seedPermissions(): array
     {
-        $catalog = config('permissions_catalog');
-        $guard = $catalog['guard'] ?? 'web';
-        $allPermissionNames = [];
-
-        foreach ($catalog['groups'] as $group) {
-            $groupName = 'group.'.$group['key'];
-
-            $parent = Permission::query()->firstOrNew([
-                'name' => $groupName,
-                'guard_name' => $guard,
-            ]);
-            $parent->fill([
-                'permission' => $group['key'],
-                'name_en' => $group['name_en'],
-                'name_ar' => $group['name_ar'],
-                'type' => $group['type'] ?? 'admin',
-                'flag' => 0,
-                'status' => 1,
-                'parent_id' => null,
-            ]);
-            $parent->save();
-
-            foreach ($group['permissions'] as $item) {
-                $permission = Permission::query()->firstOrNew([
-                    'name' => $item['name'],
-                    'guard_name' => $guard,
-                ]);
-                $permission->fill([
-                    'permission' => $item['name'],
-                    'name_en' => $item['name_en'],
-                    'name_ar' => $item['name_ar'],
-                    'type' => $group['type'] ?? 'admin',
-                    'flag' => 1,
-                    'status' => 1,
-                    'parent_id' => $parent->id,
-                ]);
-                $permission->save();
-
-                $allPermissionNames[] = $item['name'];
-            }
-        }
-
-        return array_values(array_unique($allPermissionNames));
+        return PermissionCatalog::syncPermissionRows();
     }
 
     /**
@@ -252,7 +210,13 @@ class AuthzBootstrapCommand extends Command
         $role->save();
 
         $perms = $roleDef['permissions'] ?? [];
-        if (in_array('*', $perms, true)) {
+        if (in_array('@platform', $perms, true)) {
+            $platformNames = array_values(array_filter(PermissionCatalog::platformPermissionNames(), function ($permName) use ($guard) {
+                return Permission::query()->where('name', $permName)->where('guard_name', $guard)->exists();
+            }));
+            $role->syncPermissions($platformNames);
+            $this->line("  {$name}: platform ".count($platformNames).' permissions');
+        } elseif (in_array('*', $perms, true)) {
             $role->syncPermissions($allPermissionNames);
             $this->line("  {$name}: all ".count($allPermissionNames).' permissions');
         } elseif (in_array('@audience', $perms, true)) {

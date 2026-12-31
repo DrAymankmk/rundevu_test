@@ -83,8 +83,8 @@
         $reportChildren[] = ['label' => trans('main.deals_financial'), 'route' => 'deals-financial.index', 'active' => ['deals-financial.*'], 'can' => 'deals_financial.view'];
     } elseif ($isClinicAdmin) {
         $reportChildren[] = ['label' => trans('financial_reports.title'), 'route' => 'financial-reports.index', 'active' => ['financial-reports.*'], 'can' => 'financial_reports.view'];
-        $reportChildren[] = ['label' => trans('deals_financial.clinic_title'), 'route' => 'clinic-deals-financial.index', 'active' => ['clinic-deals-financial.*'], 'can' => 'deals.view'];
-        $reportChildren[] = ['label' => trans('clinic_reports.title'), 'route' => 'clinic-reports.appointments', 'active' => ['clinic-reports.*'], 'can' => 'reports.view'];
+        $reportChildren[] = ['label' => trans('deals_financial.clinic_title'), 'route' => 'clinic-deals-financial.index', 'active' => ['clinic-deals-financial.*'], 'can' => 'clinic_deals_financial.view'];
+        $reportChildren[] = ['label' => trans('clinic_reports.title'), 'route' => 'clinic-reports.appointments', 'active' => ['clinic-reports.*'], 'can' => 'report_appointments.view'];
     }
 
     $websiteItems = [

@@ -79,17 +79,35 @@
                     <td>{{ $xDefaultLabel }}</td>
                     <td>{{ $link->sort_order }}</td>
                     <td>
+                        @can('sitemap_links.update')
                         <form action="{{ route('sitemap-links.toggle-status', $link->id) }}" method="POST" class="d-inline">
                             @csrf
                             <button type="submit" class="btn btn-sm {{ $link->is_active ? 'btn-success' : 'btn-secondary' }}">
                                 {{ $link->is_active ? __('sitemap_links.active') : __('sitemap_links.inactive') }}
                             </button>
                         </form>
+                        @else
+                        <span class="badge {{ $link->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $link->is_active ? __('sitemap_links.active') : __('sitemap_links.inactive') }}</span>
+                        @endcan
                     </td>
                     <td>
+                        <div class="d-flex gap-2">
+                        @can('sitemap_links.update')
                         <a href="{{ route('sitemap-links.edit', $link->id) }}" class="btn btn-sm btn-outline-primary">
                             <i class="fa fa-pen-to-square"></i>
                         </a>
+                        @endcan
+                        @if(! $link->isGroup() && auth()->user()->can('sitemap_links.delete'))
+                        <form action="{{ route('sitemap-links.destroy', $link->id) }}" method="POST" class="d-inline"
+                              data-confirm="{{ __('sitemap_links.delete_confirm') }}" onsubmit="return confirm(this.dataset.confirm)">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-sm btn-outline-danger" title="{{ __('sitemap_links.delete') }}">
+                                <i class="fa fa-trash-can"></i>
+                            </button>
+                        </form>
+                        @endif
+                        </div>
                     </td>
                 </tr>
             @endforeach

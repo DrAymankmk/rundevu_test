@@ -68,7 +68,17 @@
                                                                 data-bs-target="#contactUsDetails{{ $message->id }}">
                                                             <i class="ti ti-eye me-1"></i>@lang('admin.view_details')
                                                         </button>
-                                                        @if(! $message->is_read)
+                                                        @can('contact_us.delete')
+                                                            <form action="{{ route('contact-us.destroy', $message) }}" method="POST" class="d-inline"
+                                                                  data-confirm="@lang('main.contact_us_delete_confirm')" onsubmit="return confirm(this.dataset.confirm)">
+                                                                @csrf
+                                                                @method('DELETE')
+                                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="@lang('admin.delete')">
+                                                                    <i class="ti ti-trash"></i>
+                                                                </button>
+                                                            </form>
+                                                        @endcan
+                                                        @if(! $message->is_read && auth()->user()->can('contact_us.update'))
                                                             <form action="{{ route('contact-us.mark-read', $message) }}" method="POST" class="d-inline">
                                                                 @csrf
                                                                 @method('PATCH')
@@ -150,7 +160,7 @@
                         </div>
                     </div>
                     <div class="modal-footer">
-                        @if(! $message->is_read)
+                        @if(! $message->is_read && auth()->user()->can('contact_us.update'))
                             <form action="{{ route('contact-us.mark-read', $message) }}" method="POST" class="me-auto">
                                 @csrf
                                 @method('PATCH')

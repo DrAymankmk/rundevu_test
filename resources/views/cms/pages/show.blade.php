@@ -12,10 +12,12 @@
 					<a href="{{ route('cms.pages.index') }}" class="btn btn-secondary">
 						<i class="mdi mdi-arrow-left"></i> {{ __('cms.back') }}
 					</a>
+					@canany(['cms.update', 'cms.pages.manage'])
 					<a href="{{ route('cms.pages.edit', $page->id) }}"
 						class="btn btn-primary">
 						<i class="mdi mdi-pencil"></i> {{ __('cms.edit') }}
 					</a>
+					@endcanany
 				</div>
 			</div>
 		</div>

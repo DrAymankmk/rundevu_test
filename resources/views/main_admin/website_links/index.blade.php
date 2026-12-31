@@ -6,6 +6,7 @@
 		<div class="col-12 pb-4">
 			<div class="page-title-box d-flex justify-content-between align-items-center">
 				<h4 class="page-title mb-0">{{ __('website_links.title') }}</h4>
+				@can('website_links.create')
 				<div class="page-title-right d-flex gap-2">
 					<a href="{{ route('website-links.create', ['type' => 'store']) }}"
 						class="btn btn-outline-primary">
@@ -18,6 +19,7 @@
 						{{ __('website_links.add_social') }}
 					</a>
 				</div>
+				@endcan
 			</div>
 		</div>
 	</div>

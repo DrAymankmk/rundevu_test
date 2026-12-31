@@ -109,7 +109,18 @@ class ClinicModuleService
 
     public function loginRedirectRoute(Clinic $clinic): string
     {
+        if ((int) $clinic->app_type === \App\Support\AppType::PLATFORM_ADMIN
+            && ! $clinic->can('dashboards.access.platform')) {
+            return 'profile';
+        }
+
         if ($this->hasModule($clinic, 'clinic_admin')) {
+            // Clinic admins without the dashboard permission land on their profile instead.
+            if (in_array((int) $clinic->app_type, \App\Support\AppType::clinicAdminTypes(), true)
+                && ! $clinic->can('dashboards.access.clinic')) {
+                return 'profile';
+            }
+
             return 'admin.dashboard';
         }
 

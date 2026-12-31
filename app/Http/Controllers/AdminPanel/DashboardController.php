@@ -86,6 +86,10 @@ class DashboardController extends Controller
 
         // Platform admin
         if ($appType === AppTypeId::PLATFORM_ADMIN) {
+            // The platform dashboard needs its own permission; without it, go to the profile page.
+            if (! auth()->user()->can('dashboards.access.platform')) {
+                return redirect()->route('profile');
+            }
             $auth_app = Auth::user()->id;
             if (true) {
                 $data = [];
@@ -369,6 +373,11 @@ class DashboardController extends Controller
             if (in_array($appType, AppTypeId::clinicAdminTypes(), true)
                 && ! $modules->hasModule(auth()->user(), 'clinic_admin')) {
                 return redirect()->route($modules->loginRedirectRoute(auth()->user()));
+            }
+            // The clinic admin dashboard needs its own permission; without it, go to the profile page.
+            if (in_array($appType, AppTypeId::clinicAdminTypes(), true)
+                && ! auth()->user()->can('dashboards.access.clinic')) {
+                return redirect()->route('profile');
             }
 
             if ($appType === AppTypeId::ACCOUNTING) {

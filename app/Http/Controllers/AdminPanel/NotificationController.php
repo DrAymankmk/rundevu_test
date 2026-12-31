@@ -102,7 +102,43 @@ class NotificationController extends Controller
         $notifications = $query->paginate(20)->appends($request->query());
         $notificationTypes = $this->notificationTypeOptions();
 
-        return view('doctors.notifications.index', compact('notifications', 'notificationTypes'));
+        // Only the account's own notifications can be deleted (never shared broadcasts).
+        $deletableIds = Auth::user()->can('notifications.delete')
+            ? $this->ownNotifications($account)
+                ->whereIn('id', $notifications->pluck('id'))
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all()
+            : [];
+
+        return view('doctors.notifications.index', compact('notifications', 'notificationTypes', 'deletableIds'));
+    }
+
+    public function delete_notification($id)
+    {
+        $account = Auth::user();
+
+        $notification = $this->ownNotifications($account)->whereKey($id)->firstOrFail();
+        $notification->delete();
+
+        return redirect()->back()->with('success', __('admin.notification_deleted'));
+    }
+
+    /**
+     * Notifications that belong to this account alone: sent to its clinic or to it directly.
+     * Shared broadcasts (type 0 with no clinic) are excluded, so deleting can't remove them for everyone.
+     */
+    private function ownNotifications($account)
+    {
+        return Notifications::query()->where(function ($query) use ($account) {
+            $query->where(function ($q) use ($account) {
+                $q->where('clinic_id', $account->id)->where('type', '<>', 1);
+            })->orWhere(function ($q) use ($account) {
+                $q->where('receiver_id', $account->id)
+                    ->where('app_type', $account->app_type)
+                    ->where('type', '<>', 1);
+            });
+        });
     }
 
     private function applyTypeFilter($query, string $typeFilter): void

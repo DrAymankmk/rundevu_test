@@ -10,11 +10,13 @@
                 <div class="flex-grow-1">
                     <h4 class="fw-bold mb-0">@lang('authz.platform_roles')</h4>
                 </div>
+                @can('roles.create')
                 <div class="text-end d-flex">
                     <a href="javascript:void(0);" class="btn btn-primary ms-2 fs-13 btn-md" data-bs-toggle="modal" data-bs-target="#add_role">
                         <i class="ti ti-plus me-1"></i>@lang('admin.New Role')
                     </a>
                 </div>
+                @endcan
             </div>
             <!-- End Page Header -->
 
@@ -65,11 +67,13 @@
                                     <i class="ti ti-shield-half me-1"></i>@lang('admin.Permissions')
                                 </a>
 
+                                @can('roles.update')
                                 <a href="javascript:void(0);" class="btn btn-warning text-white" data-bs-toggle="modal" data-bs-target="#edit_role_{{ $role->id }}">
                                     <i class="ti ti-edit me-1"></i>@lang('admin.Edit')
                                 </a>
+                                @endcan
 
-                                @if(! $role->is_system)
+                                @if(! $role->is_system && auth()->user()->can('roles.delete'))
                                 <form action="{{ route('roles.destroy',$role->id) }}" method="POST" onsubmit="return confirm('@lang('admin.Are you sure?')')">
                                     @csrf
                                     @method('DELETE')
@@ -94,6 +98,7 @@
     </div>
 
     {{-- Modals outside <table> so forms are not broken by invalid tbody markup --}}
+    @can('roles.update')
     @foreach($roles as $role)
         <div class="modal fade" id="edit_role_{{ $role->id }}" tabindex="-1">
             <div class="modal-dialog">
@@ -135,7 +140,9 @@
             </div>
         </div>
     @endforeach
+    @endcan
 
+    @can('roles.create')
     <!-- Add Role Modal -->
     <div class="modal fade" id="add_role" tabindex="-1">
         <div class="modal-dialog">
@@ -172,5 +179,6 @@
         </div>
     </div>
     <!-- End Add Role Modal -->
+    @endcan
 
 @endsection

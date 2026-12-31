@@ -137,6 +137,10 @@ class ClinicReportsController extends Controller
 
     public function export(Request $request, string $section)
     {
+        // Each report section has its own permission (report_appointments.view, ...).
+        abort_unless(in_array($section, ['appointments', 'doctors', 'patients', 'reviews'], true), 404);
+        abort_unless(auth()->user()->can("report_{$section}.view"), 403);
+
         [, $filters] = $this->boot($request);
         $format = $request->input('format', 'csv');
         $locale = app()->getLocale();

@@ -124,6 +124,123 @@ final class PermissionCatalog
         return [$appType];
     }
 
+    /**
+     * Create/update the permission rows (group.* parents and their children) from the catalog.
+     * Safe to run repeatedly; used by authz:bootstrap and by migrations that add permissions.
+     *
+     * @return list<string> every catalog permission name
+     */
+    public static function syncPermissionRows(): array
+    {
+        $catalog = config('permissions_catalog');
+        $guard = $catalog['guard'] ?? 'web';
+        $allPermissionNames = [];
+
+        foreach ($catalog['groups'] as $group) {
+            $groupName = 'group.'.$group['key'];
+
+            $parent = Permission::query()->firstOrNew([
+                'name' => $groupName,
+                'guard_name' => $guard,
+            ]);
+            $parent->fill([
+                'permission' => $group['key'],
+                'name_en' => $group['name_en'],
+                'name_ar' => $group['name_ar'],
+                'type' => $group['type'] ?? 'admin',
+                'flag' => 0,
+                'status' => 1,
+                'parent_id' => null,
+            ]);
+            $parent->save();
+
+            foreach ($group['permissions'] as $item) {
+                $permission = Permission::query()->firstOrNew([
+                    'name' => $item['name'],
+                    'guard_name' => $guard,
+                ]);
+                $permission->fill([
+                    'permission' => $item['name'],
+                    'name_en' => $item['name_en'],
+                    'name_ar' => $item['name_ar'],
+                    'type' => $group['type'] ?? 'admin',
+                    'flag' => 1,
+                    'status' => 1,
+                    'parent_id' => $parent->id,
+                ]);
+                $permission->save();
+
+                $allPermissionNames[] = $item['name'];
+            }
+        }
+
+        return array_values(array_unique($allPermissionNames));
+    }
+
+    /**
+     * What a permission controls, for the role editor info tooltip (config/permissions_help.php).
+     *
+     * @return array<string, string> section key (sidebar|page|actions|note) => text in the current locale
+     */
+    public static function help(string $name): array
+    {
+        // Keys contain dots (e.g. "offers.view"), so read the whole array instead of config('a.b.c').
+        $entry = config('permissions_help', [])[$name] ?? null;
+        if (! is_array($entry)) {
+            return [];
+        }
+
+        $locale = app()->getLocale() === 'ar' ? 'ar' : 'en';
+        $out = [];
+        foreach (['sidebar', 'page', 'actions', 'note'] as $section) {
+            $text = $entry[$section][$locale] ?? $entry[$section]['en'] ?? null;
+            if (is_string($text) && $text !== '') {
+                $out[$section] = $text;
+            }
+        }
+
+        return $out;
+    }
+
+    /**
+     * Permissions platform roles (super_admin and custom platform roles) can hold: ones with no
+     * audience (platform-only) or whose audience includes platform admins. The permission's own
+     * "for" wins over its group's.
+     *
+     * @return list<string>
+     */
+    public static function platformPermissionNames(): array
+    {
+        $names = [];
+        foreach (self::groups() as $group) {
+            $groupFor = self::normalizeFor($group['for'] ?? null);
+            foreach ($group['permissions'] ?? [] as $item) {
+                $for = self::normalizeFor($item['for'] ?? null) ?? $groupFor;
+                if ($for === null || $for === [] || in_array(AppType::PLATFORM_ADMIN, $for, true)) {
+                    $names[] = $item['name'];
+                }
+            }
+        }
+
+        return array_values(array_unique($names));
+    }
+
+    /**
+     * Clinic / reception / other-dashboard permissions: not shown in the platform role editor,
+     * and removed from platform roles when they are saved.
+     *
+     * @return list<string>
+     */
+    public static function platformEditorHiddenNames(): array
+    {
+        return self::groups()
+            ->flatMap(fn ($group) => collect($group['permissions'] ?? [])->pluck('name'))
+            ->unique()
+            ->diff(self::platformPermissionNames())
+            ->values()
+            ->all();
+    }
+
     public static function groups(): Collection
     {
         return collect(config('permissions_catalog.groups', []));

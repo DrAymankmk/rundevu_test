@@ -95,6 +95,7 @@
                         </div>
                     </div>
 
+                    @can('financial_reports.view')
                     <div class="col-sm-6 col-xl-3 col-lg-4">
                         <div class="dash-widget dashboard-link-widget" data-href="{{ route('financial-reports.index') }}">
                             <div class="dash-boxs comman-flex-center">
@@ -106,7 +107,9 @@
                             </div>
                         </div>
                     </div>
+                    @endcan
 
+                    @can('report_appointments.view')
                     <div class="col-sm-6 col-xl-3 col-lg-4">
                         <div class="dash-widget dashboard-link-widget" data-href="{{ route('clinic-reports.appointments') }}">
                             <div class="dash-boxs comman-flex-center">
@@ -118,6 +121,7 @@
                             </div>
                         </div>
                     </div>
+                    @endcan
 
 
 

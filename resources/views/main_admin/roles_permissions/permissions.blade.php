@@ -241,6 +241,7 @@
                                                 <span>{{ $child->display_name }}</span>
                                                 <span class="perm-key">{{ $child->name }}</span>
                                             </label>
+                                            @include('includes_admin.permission_help', ['name' => $child->name])
                                         </div>
                                     </div>
                                 @empty
@@ -258,7 +259,9 @@
 
             <div class="perm-save-bar mt-3">
                 <a href="{{ route('roles.index') }}" class="btn btn-light">@lang('admin.Close')</a>
+                @can('roles.manage')
                 <button type="submit" class="btn btn-primary px-4">@lang('admin.Save')</button>
+                @endcan
             </div>
         </form>
     </div>

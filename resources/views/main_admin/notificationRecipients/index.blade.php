@@ -9,9 +9,11 @@
                         <div class="card-body">
                             <div class="d-flex justify-content-between align-items-center mb-3">
                                 <h5 class="card-title mb-0">@lang('main.notification_recipients') ({{ $recipients->count() }})</h5>
+                                @can('notification_recipients.create')
                                 <a href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#add_recipient" class="btn btn-primary btn-sm">
                                     @lang('main.notification_add_recipient')
                                 </a>
+                                @endcan
                             </div>
 
                             @if(session('success'))
@@ -60,12 +62,16 @@
                                                 </td>
                                                 <td>
                                                     <div class="d-flex gap-2">
+                                                        @can('notification_recipients.update')
                                                         <a href="javascript:void(0)" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#edit_recipient_{{ $recipient->id }}">
                                                             <i class="fa fa-pen-to-square"></i>
                                                         </a>
+                                                        @endcan
+                                                        @can('notification_recipients.delete')
                                                         <a href="javascript:void(0)" class="btn btn-sm btn-outline-danger" data-bs-toggle="modal" data-bs-target="#delete_recipient_{{ $recipient->id }}">
                                                             <i class="fa fa-trash-can"></i>
                                                         </a>
+                                                        @endcan
                                                     </div>
                                                 </td>
                                             </tr>

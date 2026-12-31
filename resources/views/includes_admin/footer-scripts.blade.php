@@ -174,7 +174,8 @@
                 var table = this;
                 var $table = $(table);
 
-                if ($table.closest('.modal').length || $.fn.DataTable.isDataTable(table)) {
+                // data-no-datatable: the page paginates on the server, so don't add a second (client-side) pager.
+                if ($table.closest('.modal').length || $table.is('[data-no-datatable]') || $.fn.DataTable.isDataTable(table)) {
                     return;
                 }
 

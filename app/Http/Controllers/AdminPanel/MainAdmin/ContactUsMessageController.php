@@ -29,4 +29,13 @@ class ContactUsMessageController extends Controller
 
         return redirect()->route('contact-us.index');
     }
+
+    public function destroy(ContactUs $contactUs)
+    {
+        $contactUs->delete();
+
+        session()->flash('success', __('main.contact_us_deleted'));
+
+        return redirect()->route('contact-us.index');
+    }
 }

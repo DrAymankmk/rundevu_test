@@ -193,6 +193,18 @@ $notificationTypes = $notificationTypes ?? ['' => trans('admin.notification_type
 									</a>
 									@endif
 								</div>
+								@if(in_array((int) $notification->id, $deletableIds ?? [], true))
+								<form method="POST" action="{{ route('delete-notification', $notification->id) }}"
+									class="notification-item-delete"
+									data-confirm="@lang('admin.delete_notification_confirm')"
+									onsubmit="return confirm(this.dataset.confirm)">
+									@csrf
+									@method('DELETE')
+									<button type="submit" title="@lang('admin.delete')" aria-label="@lang('admin.delete')">
+										<i class="fa-regular fa-trash-can"></i>
+									</button>
+								</form>
+								@endif
 							</article>
 							@endforeach
 						</div>
@@ -442,6 +454,31 @@ $notificationTypes = $notificationTypes ?? ['' => trans('admin.notification_type
 	font-size: 14px;
 	line-height: 1.55;
 	word-break: break-word;
+}
+
+.notification-item-delete {
+	margin-inline-start: auto;
+	flex-shrink: 0;
+}
+
+.notification-item-delete button {
+	width: 32px;
+	height: 32px;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	border: 1px solid var(--randevou-border, #e8edf7);
+	border-radius: 8px;
+	background: #fff;
+	color: #9ca3af;
+	transition: color .15s, border-color .15s, background .15s;
+}
+
+.notification-item-delete button:hover,
+.notification-item-delete button:focus-visible {
+	color: #be123c;
+	border-color: #fda4af;
+	background: #fff1f2;
 }
 
 .notification-item-link {

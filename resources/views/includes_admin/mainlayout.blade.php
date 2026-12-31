@@ -65,6 +65,13 @@
         body.app-type-11 .sidebar .sidebar-menu li a {
             color: #2d3748 !important;
         }
+        /* Sidebar labels split over two lines (e.g. "Clinic offers & discounts"). */
+        .sidebar .sidebar-menu li a .sb-two-line {
+            display: inline-block;
+            white-space: normal;
+            line-height: 1.35;
+            vertical-align: middle;
+        }
         body.app-type-1 .sidebar .sidebar-menu li a:hover,
         body.app-type-2 .sidebar .sidebar-menu li a:hover,
         body.app-type-7 .sidebar .sidebar-menu li a:hover,

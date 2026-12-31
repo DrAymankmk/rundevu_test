@@ -17,12 +17,14 @@
 				</h4>
 				<p class="text-muted mb-0 mt-1">@lang('main.loyalty_organizations_hint')</p>
 			</div>
+			@can('loyalty_organizations.create')
 			<div>
 				<button type="button" class="btn btn-primary" data-bs-toggle="modal"
 					data-bs-target="#addOrganizationModal">
 					@lang('main.loyalty_add_organization')
 				</button>
 			</div>
+			@endcan
 		</div>
 
 		@if($errors->any() && old('name'))
@@ -116,6 +118,7 @@
 												id="loyalty{{ $organization->id }}"
 												class="form-check-input m-0 loyalty-toggle"
 												{{ (int) $organization->points_enabled === 1 ? 'checked' : '' }}
+												@cannot('loyalty_organizations.update') disabled @endcannot
 												onchange="toggleLoyaltyPoints({{ $organization->id }}, this)">
 										</div>
 									</div>
@@ -146,6 +149,7 @@
 								<td>{{ $organization->loyalty_redemptions_count }}
 								</td>
 								<td>
+									@can('loyalty_organizations.update')
 									<div
 										class="d-flex flex-wrap gap-1">
 										<button type="button"
@@ -161,6 +165,7 @@
 											@lang('main.edit_organization')
 										</button>
 									</div>
+									@endcan
 								</td>
 							</tr>
 							@empty

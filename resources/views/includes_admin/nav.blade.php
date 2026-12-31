@@ -13,7 +13,9 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 				@endif
 
 				{{-- Shared top links (skip for reception — rebuilt with sections below) --}}
-				@if(!in_array($navAppType, [2, 5, 4, 25, 26], true))
+				@if(!in_array($navAppType, [2, 5, 4, 25, 26], true)
+					&& (!$isClinicAdminNav || auth()->user()->can('dashboards.access.clinic'))
+					&& ($navAppType !== 6 || auth()->user()->can('dashboards.access.platform')))
 				<li><a href="{{ route('admin.dashboard') }}"><span
 							class="menu-side clinic-admin-menu-icon"><i
 								class="fa-solid fa-gauge-high"></i></span>
@@ -353,6 +355,14 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 					<span>@lang('admin.patient_messages')</span></a>
 			</li>
 			@endcan
+			@can('complaints.view')
+			<li class="{{ request()->routeIs('contactUs') ? 'active' : '' }}">
+				<a href="{{ route('contactUs') }}"><span
+						class="menu-side clinic-admin-menu-icon"><i
+							class="fa-solid fa-comments"></i></span>
+					<span>@lang('admin.Complaints Box')</span></a>
+			</li>
+			@endcan
 
 			@php
 			$receptionHasLoyalty = false;
@@ -362,10 +372,11 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 			} catch (\Throwable $e) {
 			$receptionHasLoyalty = false;
 			}
-			$receptionHasDeals = auth()->user()->can('deals.view');
+			$receptionHasDeals = auth()->user()->canany(['clinic_deals.view', 'clinic_deals_financial.view', 'manage_deals.view']);
 			$receptionHasOffers = clinic_has_module('clinic_admin') && auth()->user()->can('offers.view');
+			$receptionHasOfferRequests = clinic_has_module('clinic_admin') && auth()->user()->can('offer_requests.view');
 			@endphp
-			@if($receptionHasLoyalty || $receptionHasDeals || $receptionHasOffers)
+			@if($receptionHasLoyalty || $receptionHasDeals || $receptionHasOffers || $receptionHasOfferRequests)
 			<li class="clinic-nav-section"><span>@lang('main.sb_marketing')</span></li>
 			@endif
 
@@ -374,7 +385,16 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 				<a href="{{ route('offers') }}"><span
 						class="menu-side clinic-admin-menu-icon"><i
 							class="fa-solid fa-tags"></i></span>
-					<span>@lang('admin.clinic_offers')</span></a>
+					<span class="sb-two-line">{!! nl2br(e(__('main.sb_clinic_offers'))) !!}</span></a>
+			</li>
+			@endif
+
+			@if($receptionHasOfferRequests)
+			<li class="{{ request()->routeIs('offer-requests') ? 'active' : '' }}">
+				<a href="{{ route('offer-requests') }}"><span
+						class="menu-side clinic-admin-menu-icon"><i
+							class="fa-solid fa-list"></i></span>
+					<span>{{ __('offer_requests.title') }}</span></a>
 			</li>
 			@endif
 
@@ -388,11 +408,29 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 			@endif
 
 			@if($receptionHasDeals)
-			<li class="{{ request()->routeIs('manage-deals.*') ? 'active' : '' }}">
-				<a href="{{ route('manage-deals.index') }}"><span
-						class="menu-side clinic-admin-menu-icon"><i
+			@php($receptionDealsOpen = request()->routeIs('clinic-deals.*', 'clinic-deals-financial.*', 'manage-deals.*'))
+			<li class="submenu {{ $receptionDealsOpen ? 'active' : '' }}">
+				<a href="#"><span class="menu-side clinic-admin-menu-icon"><i
 							class="fa-solid fa-handshake"></i></span>
-					<span>@lang('deals.manage_deals')</span></a>
+					<span>@lang('main.sb_rundevo_deals')</span>
+					<span class="menu-arrow"></span></a>
+				<ul style="display: {{ $receptionDealsOpen ? 'block' : 'none' }};">
+					@can('clinic_deals.view')
+					<li><a href="{{ route('clinic-deals.index') }}"
+							class="{{ request()->routeIs('clinic-deals.*') ? 'active' : '' }}">@lang('deals.clinic_deals')</a>
+					</li>
+					@endcan
+					@can('clinic_deals_financial.view')
+					<li><a href="{{ route('clinic-deals-financial.index') }}"
+							class="{{ request()->routeIs('clinic-deals-financial.*') ? 'active' : '' }}">@lang('deals_financial.clinic_title')</a>
+					</li>
+					@endcan
+					@can('manage_deals.view')
+					<li><a href="{{ route('manage-deals.index') }}"
+							class="{{ request()->routeIs('manage-deals.*') ? 'active' : '' }}">@lang('deals.manage_deals')</a>
+					</li>
+					@endcan
+				</ul>
 			</li>
 			@endif
 
@@ -488,14 +526,14 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 					<span>@lang('admin.SuperVisor Management')</span></a></li>
 			@endcan
 
-			@canany(['offers.view', 'offer_requests.view', 'loyalty_program.view', 'deals.view'])
+			@canany(['offers.view', 'offer_requests.view', 'loyalty_program.view', 'clinic_deals.view', 'clinic_deals_financial.view', 'manage_deals.view'])
 			<li class="clinic-nav-section"><span>@lang('main.sb_marketing')</span></li>
 			@endcanany
 
 			@can('offers.view')
 			<li><a href="{{ route('offers') }}"><span class="menu-side clinic-admin-menu-icon"><i
 							class="fa-solid fa-tags"></i></span>
-					<span>@lang('admin.Manage Offers')</span></a></li>
+					<span class="sb-two-line">{!! nl2br(e(__('main.sb_clinic_offers'))) !!}</span></a></li>
 			@endcan
 
 			@can('offer_requests.view')
@@ -514,34 +552,40 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 			@endcan
 			@endclinicModule
 
-			@can('deals.view')
+			@canany(['clinic_deals.view', 'clinic_deals_financial.view', 'manage_deals.view'])
 			<li
 				class="submenu {{ request()->routeIs('clinic-deals.*', 'clinic-deals-financial.*', 'manage-deals.*') ? 'active' : '' }}">
 				<a href="#"><span class="menu-side clinic-admin-menu-icon"><i
 							class="fa-solid fa-handshake"></i></span>
-					<span>@lang('main.deals')</span>
+					<span>@lang('main.sb_rundevo_deals')</span>
 					<span class="menu-arrow"></span></a>
 				<ul @if(request()->routeIs('clinic-deals.*', 'clinic-deals-financial.*',
 					'manage-deals.*')) style="display: block" @else style="display: none;"
 					@endif>
+					@can('clinic_deals.view')
 					<li><a href="{{ route('clinic-deals.index') }}"
 							class="{{ request()->routeIs('clinic-deals.*') ? 'active' : '' }}">@lang('deals.clinic_deals')</a>
 					</li>
+					@endcan
+					@can('clinic_deals_financial.view')
 					<li><a href="{{ route('clinic-deals-financial.index') }}"
 							class="{{ request()->routeIs('clinic-deals-financial.*') ? 'active' : '' }}">@lang('deals_financial.clinic_title')</a>
 					</li>
+					@endcan
+					@can('manage_deals.view')
 					<li><a href="{{ route('manage-deals.index') }}"
 							class="{{ request()->routeIs('manage-deals.*') ? 'active' : '' }}">@lang('deals.manage_deals')</a>
 					</li>
+					@endcan
 				</ul>
 			</li>
-			@endcan
+			@endcanany
 
-			@canany(['reports.view', 'doctors_ratings.view', 'complaints.view'])
+			@canany(['report_appointments.view', 'report_doctors.view', 'report_patients.view', 'report_reviews.view', 'financial_reports.view', 'doctors_ratings.view', 'complaints.view'])
 			<li class="clinic-nav-section"><span>@lang('main.sb_reports')</span></li>
 			@endcanany
 
-			@can('reports.view')
+			@canany(['report_appointments.view', 'report_doctors.view', 'report_patients.view', 'report_reviews.view'])
 			<li class="submenu {{ request()->routeIs('clinic-reports.*') ? 'active' : '' }}">
 				<a href="#"><span class="menu-side clinic-admin-menu-icon"><i
 							class="fa-solid fa-chart-column"></i></span>
@@ -549,20 +593,36 @@ $isClinicAdminNav = in_array($navAppType, [1, 7, 11], true);
 					<span class="menu-arrow"></span></a>
 				<ul @if(request()->routeIs('clinic-reports.*')) style="display: block" @else
 					style="display: none;" @endif>
+					@can('report_appointments.view')
 					<li><a href="{{ route('clinic-reports.appointments') }}"
 							class="{{ request()->routeIs('clinic-reports.appointments') ? 'active' : '' }}">@lang('clinic_reports.appointments')</a>
 					</li>
+					@endcan
+					@can('report_doctors.view')
 					<li><a href="{{ route('clinic-reports.doctors') }}"
 							class="{{ request()->routeIs('clinic-reports.doctors') ? 'active' : '' }}">@lang('clinic_reports.doctors')</a>
 					</li>
+					@endcan
+					@can('report_patients.view')
 					<li><a href="{{ route('clinic-reports.patients') }}"
 							class="{{ request()->routeIs('clinic-reports.patients') ? 'active' : '' }}">@lang('clinic_reports.patients')</a>
 					</li>
+					@endcan
+					@can('report_reviews.view')
 					<li><a href="{{ route('clinic-reports.reviews') }}"
 							class="{{ request()->routeIs('clinic-reports.reviews') ? 'active' : '' }}">@lang('clinic_reports.reviews')</a>
 					</li>
+					@endcan
 				</ul>
 			</li>
+			@endcanany
+
+			@can('financial_reports.view')
+			<li><a href="{{ route('financial-reports.index') }}"
+					class="{{ request()->routeIs('financial-reports.*') ? 'active' : '' }}"><span
+						class="menu-side clinic-admin-menu-icon"><i
+							class="fa-solid fa-file-invoice-dollar"></i></span>
+					<span>@lang('financial_reports.title')</span></a></li>
 			@endcan
 
 			@can('doctors_ratings.view')

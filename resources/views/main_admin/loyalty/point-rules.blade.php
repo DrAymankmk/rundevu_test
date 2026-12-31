@@ -16,9 +16,11 @@
                 <p class="text-muted mb-0 mt-1">@lang('main.loyalty_point_rules_hint')</p>
             </div>
             <div>
+@can('loyalty_point_rules.create')
                 <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#addRuleModal">
                     @lang('main.loyalty_add_rule')
                 </button>
+@endcan
             </div>
         </div>
 
@@ -64,18 +66,22 @@
                                     <div class="form-check form-switch mb-0">
                                         <input type="checkbox" class="form-check-input rule-status-toggle"
                                                data-id="{{ $rule->id }}"
-                                               {{ $rule->status ? 'checked' : '' }}>
+                                               {{ $rule->status ? 'checked' : '' }} @cannot('loyalty_point_rules.update') disabled @endcannot>
                                     </div>
                                 </td>
                                 <td>
+@can('loyalty_point_rules.update')
                                     <button type="button" class="btn btn-sm btn-info" data-bs-toggle="modal"
                                             data-bs-target="#editRule{{ $rule->id }}">@lang('admin.edit')</button>
+@endcan
+@can('loyalty_point_rules.delete')
                                     <form action="{{ route('loyalty-point-rules.destroy', $rule->id) }}" method="POST" class="d-inline">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-danger"
                                                 onclick="return confirm(@json(__('admin.confirm_delete')))">@lang('admin.delete')</button>
                                     </form>
+@endcan
                                 </td>
                             </tr>
                         @empty

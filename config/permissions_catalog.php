@@ -153,16 +153,33 @@ return [
 
         [
             'key' => 'deals',
-            'name_en' => 'Deals',
-            'name_ar' => 'العروض الخاصة',
+            'name_en' => 'Deals (platform)',
+            'name_ar' => 'العروض الخاصة (المنصة)',
             'type' => 'admin',
-            'for' => array_values(array_unique(array_merge($platform, $dealsAudience))),
+            // Platform deal management only. Clinic/reception deal pages use the clinic_deals group below.
+            'for' => $platform,
             'permissions' => array_merge(
                 $crud('deals', 'deals', 'العروض الخاصة'),
                 [
                     ['name' => 'deals.manage', 'name_en' => 'Manage deals', 'name_ar' => 'إدارة العروض الخاصة'],
                 ]
             ),
+        ],
+
+        [
+            // One permission per clinic/reception "Deals" sidebar link.
+            'key' => 'clinic_deals',
+            'name_en' => 'Clinic Deals',
+            'name_ar' => 'عروض العيادة الخاصة',
+            'type' => 'clinic',
+            'for' => $dealsAudience,
+            'permissions' => [
+                ['name' => 'clinic_deals.view', 'name_en' => 'View clinic deals', 'name_ar' => 'عرض العروض الخاصة للعيادة'],
+                ['name' => 'clinic_deals_financial.view', 'name_en' => 'View deals financial', 'name_ar' => 'عرض مالية العروض الخاصة'],
+                ['name' => 'manage_deals.view', 'name_en' => 'View manage deals', 'name_ar' => 'عرض إدارة العروض الخاصة'],
+                ['name' => 'manage_deals.assign', 'name_en' => 'Assign a deal to a patient', 'name_ar' => 'تعيين عرض خاص لمريض'],
+                ['name' => 'manage_deals.confirm', 'name_en' => 'Confirm deal usage', 'name_ar' => 'تأكيد استخدام العرض الخاص'],
+            ],
         ],
 
         [
@@ -231,7 +248,12 @@ return [
             'name_ar' => 'رسائل المرضى',
             'type' => 'admin',
             'for' => $rx,
-            'permissions' => $crud('patient_messages', 'patient messages', 'رسائل المرضى'),
+            // View is also used by the platform "Patient messages" link.
+            'permissions' => array_map(function ($p) use ($rx, $platform) {
+                return $p['name'] === 'patient_messages.view'
+                    ? $p + ['for' => array_values(array_unique(array_merge($rx, $platform)))]
+                    : $p;
+            }, $crud('patient_messages', 'patient messages', 'رسائل المرضى')),
         ],
 
         [
@@ -267,17 +289,49 @@ return [
             'name_ar' => 'الإشعارات',
             'type' => 'admin',
             'for' => array_values(array_unique(array_merge($platform, $managers, $rx))),
-            'permissions' => $crud('notifications', 'notifications', 'الإشعارات'),
+            'permissions' => [
+                ['name' => 'notifications.view', 'name_en' => 'View notifications', 'name_ar' => 'عرض الإشعارات'],
+                // Sending/editing notifications is a platform feature.
+                ['name' => 'notifications.create', 'name_en' => 'Create notifications', 'name_ar' => 'إضافة الإشعارات', 'for' => $platform],
+                ['name' => 'notifications.update', 'name_en' => 'Update notifications', 'name_ar' => 'تعديل الإشعارات', 'for' => $platform],
+                ['name' => 'notifications.delete', 'name_en' => 'Delete notifications', 'name_ar' => 'حذف الإشعارات'],
+            ],
         ],
 
         [
             'key' => 'reports',
-            'name_en' => 'Reports',
-            'name_ar' => 'التقارير',
+            'name_en' => 'Reports (platform)',
+            'name_ar' => 'التقارير (المنصة)',
             'type' => 'admin',
-            'for' => $managers,
+            // Platform reports page only. Clinic reports use the clinic_reports group below.
+            'for' => $platform,
             'permissions' => [
                 ['name' => 'reports.view', 'name_en' => 'View reports', 'name_ar' => 'عرض التقارير'],
+            ],
+        ],
+
+        [
+            // One permission per clinic "Reports" sidebar link.
+            'key' => 'clinic_reports',
+            'name_en' => 'Clinic Reports',
+            'name_ar' => 'تقارير العيادة',
+            'type' => 'clinic',
+            'for' => $managers,
+            'permissions' => [
+                ['name' => 'report_appointments.view', 'name_en' => 'Appointments report', 'name_ar' => 'تقرير المواعيد'],
+                ['name' => 'report_doctors.view', 'name_en' => 'Doctors report', 'name_ar' => 'تقرير الأطباء'],
+                ['name' => 'report_patients.view', 'name_en' => 'Patients report', 'name_ar' => 'تقرير المرضى'],
+                ['name' => 'report_reviews.view', 'name_en' => 'Reviews report', 'name_ar' => 'تقرير التقييمات'],
+            ],
+        ],
+
+        [
+            'key' => 'financial_reports',
+            'name_en' => 'Financial Reports',
+            'name_ar' => 'التقارير المالية',
+            'type' => 'admin',
+            'for' => array_values(array_unique(array_merge($platform, $managers))),
+            'permissions' => [
                 ['name' => 'financial_reports.view', 'name_en' => 'View financial reports', 'name_ar' => 'عرض التقارير المالية'],
             ],
         ],
@@ -287,9 +341,11 @@ return [
             'name_en' => 'Complaints Box',
             'name_ar' => 'صندوق الشكاوى',
             'type' => 'admin',
-            'for' => $managers,
+            // Clinic admins and reception (both see their clinic's complaints).
+            'for' => array_values(array_unique(array_merge($managers, $rx))),
             'permissions' => [
-                ['name' => 'complaints.view', 'name_en' => 'View complaints', 'name_ar' => 'عرض الشكاوى'],
+                // Also the platform "Complaints box" page.
+                ['name' => 'complaints.view', 'name_en' => 'View complaints', 'name_ar' => 'عرض الشكاوى', 'for' => array_values(array_unique(array_merge($managers, $rx, $platform)))],
                 ['name' => 'complaints.update', 'name_en' => 'Update complaints', 'name_ar' => 'تعديل الشكاوى'],
                 ['name' => 'complaints.delete', 'name_en' => 'Delete complaints', 'name_ar' => 'حذف الشكاوى'],
             ],
@@ -426,7 +482,8 @@ return [
             'type' => 'clinic',
             'for' => $appointmentsAudience,
             'permissions' => [
-                ['name' => 'appointments.view', 'name_en' => 'View appointments', 'name_ar' => 'عرض المواعيد'],
+                // Also the platform "Appointments list" page.
+                ['name' => 'appointments.view', 'name_en' => 'View appointments', 'name_ar' => 'عرض المواعيد', 'for' => array_values(array_unique(array_merge($appointmentsAudience, $platform)))],
                 ['name' => 'appointments.create', 'name_en' => 'Create appointments', 'name_ar' => 'إضافة مواعيد'],
                 ['name' => 'appointments.update', 'name_en' => 'Update appointments', 'name_ar' => 'تعديل المواعيد'],
                 ['name' => 'appointments.cancel', 'name_en' => 'Cancel appointments', 'name_ar' => 'إلغاء مواعيد'],
@@ -538,7 +595,8 @@ return [
             'name_en' => 'Offer Requests',
             'name_ar' => 'طلبات العروض',
             'type' => 'clinic',
-            'for' => $managers,
+            // Clinic admins and reception (reception sees its clinic's requests).
+            'for' => array_values(array_unique(array_merge($managers, $rx))),
             'permissions' => $crud('offer_requests', 'offer requests', 'طلبات العروض'),
         ],
 
@@ -590,7 +648,8 @@ return [
     'roles' => [
         'super_admin' => [
             'name_ar' => 'مدير المنصة',
-            'permissions' => ['*'],
+            // Platform permissions only (no clinic / reception ones), resolved by authz:bootstrap.
+            'permissions' => ['@platform'],
         ],
         'clinic_owner' => [
             'name_ar' => 'مالك العيادة',
@@ -611,13 +670,14 @@ return [
                 'invoices.view', 'invoices.create',
                 'offers.view',
                 'offer_requests.view',
-                'deals.view', 'deals.create', 'deals.update', 'deals.manage',
+                'clinic_deals.view', 'clinic_deals_financial.view',
+                'manage_deals.view', 'manage_deals.assign', 'manage_deals.confirm',
                 'departments.view', 'departments.create', 'departments.update',
                 'clinic_specialties.view', 'clinic_specialties.create', 'clinic_specialties.update',
                 'loyalty_program.view',
                 'doctors_ratings.view',
                 'notifications.view',
-                'reports.view',
+                'report_appointments.view', 'report_doctors.view', 'report_patients.view', 'report_reviews.view',
                 'complaints.view',
                 'staff.view', 'staff.create', 'staff.update',
                 'roles.view', 'roles.manage',

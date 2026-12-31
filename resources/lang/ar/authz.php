@@ -70,4 +70,9 @@ return [
     'no_permission_matches' => 'لا توجد صلاحيات مطابقة للبحث.',
     'permissions_updated' => 'تم تحديث الصلاحيات بنجاح',
     'permissions_count' => 'الصلاحيات',
+    'help_title' => 'ما الذي تتحكم فيه هذه الصلاحية',
+    'help_sidebar' => 'القائمة الجانبية',
+    'help_page' => 'الصفحة',
+    'help_actions' => 'الأزرار والإجراءات',
+    'help_note' => 'ملاحظة',
 ];

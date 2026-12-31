@@ -71,6 +71,7 @@ class RolesController extends Controller
             })
             ->filter()
             ->unique()
+            ->diff(PermissionCatalog::platformEditorHiddenNames())
             ->values()
             ->all();
 
@@ -84,7 +85,9 @@ class RolesController extends Controller
             ->where('status', 1)
             ->where('name', 'like', 'group.%')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->filter(fn ($group) => $group->child->isNotEmpty())
+            ->values();
 
         $assignedIds = $role->permissions->pluck('id')->map(fn ($id) => (int) $id)->all();
 
@@ -173,6 +176,9 @@ class RolesController extends Controller
                 ->whereIn('id', $ids)
                 ->whereNotNull('parent_id') // action perms only, never group parents
                 ->get();
+
+        // Platform roles hold platform permissions only: clinic / reception ones are dropped.
+        $permissions = $permissions->whereIn('name', PermissionCatalog::platformPermissionNames())->values();
 
         $role->syncPermissions($permissions);
         app()[PermissionRegistrar::class]->forgetCachedPermissions();

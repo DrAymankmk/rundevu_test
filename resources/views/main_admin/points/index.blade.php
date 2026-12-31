@@ -80,9 +80,11 @@
                                     </div>
                                     <div
                                         class="col-auto text-end py-2 ms-auto download-grp add-group sm:flex-row flex-col">
+                                        @can('loyalty_organizations.create')
                                         <a href="javascript:void(0);" data-bs-toggle="modal"
                                            data-bs-target="#add_department"
                                            class="btn btn-primary text-nowrap w-100 border"><span>@lang('main.add_point')</span></a>
+                                        @endcan
                                     </div>
                                 </div>
                             </div>
@@ -124,15 +126,19 @@
 
                                                 <td class="d-flex gap-2">
 
+                                                    @can('loyalty_organizations.update')
                                                     <a href="javascript:void(0)" class="add-table-invoice"
                                                        data-bs-toggle="modal"
                                                        data-bs-target="#edit_point_{{$point->id}}"
                                                        title="Edit"><i
                                                             class="fa fa-pen-to-square"></i></a>
+                                                    @endcan
+                                                    @can('loyalty_organizations.delete')
                                                     <a href="javascript:void(0)" class="add-table-invoice danger"
                                                        data-bs-toggle="modal"
                                                        data-bs-target="#delete_point_{{$point->id}}"
                                                        title="Delete"><i class="fa fa-trash-can"></i></a>
+                                                    @endcan
 
                                                     <!-- Delete Department Modal -->
                                                     <div id="delete_point_{{$point->id}}"
